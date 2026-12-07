@@ -1,0 +1,11 @@
+Build a fully functional Android-style app (LumaNote) that strictly reproduces the exported Stitch HTML/image screens and Design System 1:1.
+1. Visual & Layout Fidelity (Strict):
+- Follow the exact "Dark Obsidian-Violet Liquid Glass" aesthetic, colors, typography, glassmorphism blur, borders, spacing, and 4-tab bottom navigation (Catatan, Kalender, Pengingat, Setelan) from the exported files.
+- Do NOT redesign, simplify, or invent new UI components. Match the reference screens pixel-for-pixel.
+2. Real Interactive Logic & Local Persistence:
+- Persistence: Save all notes, schedules, priority flags, reminder toggles, and settings locally so data persists across reloads.
+- Catatan Jadwal: Support adding new schedule items from the top input bar, toggling completion checkboxes, starring items as priority, filtering by "Semua" and "Prioritas", and swiping right to switch to the Kalender tab.
+- Share / Export (.txt, .json, .csv): Make the three-dot menu on notes generate and download/share real .txt, .json, or .csv files containing the current schedule items, respecting the "Format Bagikan Default" selected in Setelan.
+- Kalender: Dynamically render colored indicator dots on dates that have notes or priority schedules. Tapping any date updates the agenda summary panel below it, and "+ Buka Catatan" navigates back to Catatan for that date.
+- Pengingat: Make "Notif Malam (H-1)" (20:00, 21:00, 22:00) and "Notif Hari H" (-15m, -30m, -1j) toggles and chips interactive, updating the live preview text dynamically based on actual scheduled items.
+- Pengaturan: Make the "Indonesia / English" language toggle translate all UI labels across every screen in real time. You can hotlink images from the html

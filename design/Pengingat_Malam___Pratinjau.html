@@ -1,0 +1,355 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengingat Otomatis — LumaNote</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="e6b784d39c6bb77e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'priority': '#FFB599',
+        'on-priority': '#5A1C00',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'light-primary': '#5728CF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7048E8',
+        'light-on-primary-container': '#EDE4FF',
+        'light-secondary': '#635499',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C2B1FE',
+        'light-on-secondary-container': '#4F4084',
+        'light-tertiary': '#903100',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B84100',
+        'light-on-tertiary-container': '#FFE3DA',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FDF8FF',
+        'light-on-background': '#1C1A25',
+        'light-surface': '#FDF8FF',
+        'light-surface-dim': '#DDD7E8',
+        'light-surface-bright': '#FDF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F1FF',
+        'light-surface-container': '#F1EBFC',
+        'light-surface-container-high': '#ECE5F6',
+        'light-surface-container-highest': '#E6E0F0',
+        'light-on-surface': '#1C1A25',
+        'light-surface-variant': '#E7DFF4',
+        'light-on-surface-variant': '#494455',
+        'light-outline': '#7A7486',
+        'light-outline-variant': '#CAC3D7',
+        'light-inverse-surface': '#312F3B',
+        'light-inverse-on-surface': '#F4EEFF',
+        'light-inverse-primary': '#CCBDFF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#CCBDFF',
+        'dark-on-primary': '#360096',
+        'dark-primary-container': '#7048E8',
+        'dark-on-primary-container': '#EDE4FF',
+        'dark-secondary': '#CCBDFF',
+        'dark-on-secondary': '#342468',
+        'dark-secondary-container': '#4D3E82',
+        'dark-on-secondary-container': '#BFAEFB',
+        'dark-tertiary': '#FFB599',
+        'dark-on-tertiary': '#5A1C00',
+        'dark-tertiary-container': '#B84100',
+        'dark-on-tertiary-container': '#FFE3DA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#14121D',
+        'dark-on-background': '#E6E0F0',
+        'dark-surface': '#14121D',
+        'dark-surface-dim': '#14121D',
+        'dark-surface-bright': '#3A3744',
+        'dark-surface-container-lowest': '#0F0D18',
+        'dark-surface-container-low': '#1C1A25',
+        'dark-surface-container': '#201E2A',
+        'dark-surface-container-high': '#2B2834',
+        'dark-surface-container-highest': '#36333F',
+        'dark-on-surface': '#E6E0F0',
+        'dark-surface-variant': '#494455',
+        'dark-on-surface-variant': '#CAC3D7',
+        'dark-outline': '#948EA1',
+        'dark-outline-variant': '#494455',
+        'dark-inverse-surface': '#E6E0F0',
+        'dark-inverse-on-surface': '#312F3B',
+        'dark-inverse-primary': '#663CDD',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '28px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-time': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-dark {
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(204, 189, 255, 0.14);
+    }
+    .glass-glow {
+      box-shadow: 0 14px 32px -8px rgba(112, 72, 232, 0.45), inset 0 1px 0 0 rgba(237, 228, 255, 0.35);
+    }
+    .glass-dock {
+      box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(204, 189, 255, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+  <!-- Deep Obsidian-Violet Liquid Glass Canvas (Identical Shell) -->
+  <div class="relative min-h-screen w-full overflow-x-hidden bg-dark-background">
+    <!-- Ambient Violet Aura Blooms -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="absolute -top-28 -left-16 w-80 h-80 rounded-full bg-dark-primary-container/30 blur-3xl"></div>
+      <div class="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-dark-secondary-container/25 blur-3xl"></div>
+      <div class="absolute bottom-8 left-1/4 w-64 h-64 rounded-full bg-dark-primary-container/15 blur-3xl"></div>
+    </div>
+
+    <!-- Main Mobile Container -->
+    <div class="relative z-10 max-w-md mx-auto min-h-screen px-page-margin pt-gutter-lg pb-32 flex flex-col gap-gutter-md">
+
+      <!-- Minimal Top Header -->
+      <header class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Sistem Otomatis</span>
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface">
+            Pengingat
+          </h1>
+        </div>
+
+        <a href="../notepad-schedule/NotepadSchedule.html" class="shrink-0 inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-dark-surface-container-low/75 backdrop-blur-xl border border-dark-outline-variant/60 text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Kembali ke catatan">
+          <span class="material-symbols-outlined text-label-lg text-dark-primary" aria-hidden="true">edit_note</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm whitespace-nowrap">4 Agenda</span>
+        </a>
+      </header>
+
+      <main class="flex flex-col gap-gutter-md">
+        <!-- Section 1: Notif Malam (Otomatis H-1) -->
+        <section aria-label="Notifikasi malam H-1" class="glass-dark rounded-lg bg-dark-surface-container-low/65 backdrop-blur-2xl border border-dark-outline-variant/50 p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-dark-primary-container/30 border border-dark-primary/30 flex items-center justify-center text-dark-primary shrink-0">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bedtime</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Notif Malam (H-1)</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Rekap jadwal besok</span>
+              </div>
+            </div>
+
+            <button id="night-toggle" type="button" role="switch" aria-checked="true" aria-label="Aktifkan notif malam" class="switch-btn relative shrink-0 inline-flex items-center w-12 h-7 rounded-full bg-dark-primary-container p-1 transition-colors duration-state-change">
+              <span class="switch-thumb w-5 h-5 rounded-full bg-dark-on-primary-container shadow-sm translate-x-5 transition-transform duration-state-change"></span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm" role="group" aria-label="Jam notif malam">
+            <button type="button" data-time="20:00" class="night-pill py-2 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 font-mono text-mono-time text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">20:00</button>
+            <button type="button" data-time="21:00" aria-pressed="true" class="night-pill py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow font-mono text-mono-time transition-colors duration-state-change">21:00</button>
+            <button type="button" data-time="22:00" class="night-pill py-2 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 font-mono text-mono-time text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">22:00</button>
+          </div>
+
+          <div class="rounded-md bg-dark-surface-container/80 border border-dark-outline-variant/40 p-3 flex items-start gap-gutter-sm">
+            <span class="material-symbols-outlined text-title-md text-dark-primary shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">notifications</span>
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-primary">Besok · 4 Agenda</span>
+                <span id="night-preview-time" data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-on-surface-variant tabular-nums">21:00</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface text-pretty">
+                ★ 08:30 Sinkronisasi desain · ★ 10:30 Revisi proposal
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Section 2: Notif Hari H (Sebelum Acara) -->
+        <section aria-label="Notifikasi hari H" class="glass-dark rounded-lg bg-dark-surface-container-low/65 backdrop-blur-2xl border border-dark-outline-variant/50 p-gutter-md flex flex-col gap-gutter-md">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <div class="w-9 h-9 rounded-full bg-dark-tertiary-container/30 border border-dark-tertiary/30 flex items-center justify-center text-dark-tertiary shrink-0">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">alarm</span>
+              </div>
+              <div class="flex flex-col">
+                <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-surface">Notif Hari H</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-surface-variant">Pengingat sebelum acara</span>
+              </div>
+            </div>
+
+            <button id="dayof-toggle" type="button" role="switch" aria-checked="true" aria-label="Aktifkan notif hari H" class="switch-btn relative shrink-0 inline-flex items-center w-12 h-7 rounded-full bg-dark-primary-container p-1 transition-colors duration-state-change">
+              <span class="switch-thumb w-5 h-5 rounded-full bg-dark-on-primary-container shadow-sm translate-x-5 transition-transform duration-state-change"></span>
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm" role="group" aria-label="Waktu sebelum acara">
+            <button type="button" data-lead="15 mnt" aria-pressed="true" class="lead-pill py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow font-mono text-mono-time transition-colors duration-state-change">-15m</button>
+            <button type="button" data-lead="30 mnt" class="lead-pill py-2 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 font-mono text-mono-time text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">-30m</button>
+            <button type="button" data-lead="1 jam" class="lead-pill py-2 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 font-mono text-mono-time text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">-1j</button>
+          </div>
+
+          <div class="rounded-md bg-gradient-to-br from-dark-primary-container/85 to-dark-secondary-container/85 border border-dark-primary/30 p-3 flex items-start gap-gutter-sm glass-glow">
+            <span class="material-symbols-outlined text-title-md text-dark-tertiary shrink-0 mt-0.5" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            <div class="flex-1 min-w-0 flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span id="lead-preview-label" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-primary-container">15 mnt lagi · Prioritas</span>
+                <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-on-primary-container tabular-nums">08:30</span>
+              </div>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-primary-container text-pretty">
+                Sinkronisasi desain tim
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <!-- Floating Dark Liquid Glass 4-Tab Bottom Dock (Identical Shell) -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-5 left-0 right-0 z-30 px-page-margin pointer-events-none">
+      <div class="max-w-sm mx-auto pointer-events-auto glass-dock rounded-full bg-dark-surface-container/85 backdrop-blur-2xl border border-dark-outline-variant/60 p-1.5 grid grid-cols-4 gap-gutter-xs">
+        <a href="../notepad-schedule/NotepadSchedule.html" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/60 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit_note</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Catatan</span>
+        </a>
+        <a href="../calendar/CalendarView.html" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/60 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Kalender</span>
+        </a>
+        <a href="NightReminder.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bedtime</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Pengingat</span>
+        </a>
+        <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/60 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Setelan</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const nightPills = document.querySelectorAll('.night-pill');
+      const nightPreviewTime = document.getElementById('night-preview-time');
+      const leadPills = document.querySelectorAll('.lead-pill');
+      const leadPreviewLabel = document.getElementById('lead-preview-label');
+
+      nightPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          nightPills.forEach(p => {
+            p.setAttribute('aria-pressed', 'false');
+            p.className = 'night-pill py-2 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 font-mono text-mono-time text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
+          });
+          pill.setAttribute('aria-pressed', 'true');
+          pill.className = 'night-pill py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow font-mono text-mono-time transition-colors duration-state-change';
+          nightPreviewTime.textContent = pill.dataset.time;
+        });
+      });
+
+      leadPills.forEach(pill => {
+        pill.addEventListener('click', () => {
+          leadPills.forEach(p => {
+            p.setAttribute('aria-pressed', 'false');
+            p.className = 'lead-pill py-2 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 font-mono text-mono-time text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
+          });
+          pill.setAttribute('aria-pressed', 'true');
+          pill.className = 'lead-pill py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow font-mono text-mono-time transition-colors duration-state-change';
+          leadPreviewLabel.textContent = pill.dataset.lead + ' lagi · Prioritas';
+        });
+      });
+
+      document.querySelectorAll('.switch-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const isChecked = btn.getAttribute('aria-checked') === 'true';
+          const next = !isChecked;
+          btn.setAttribute('aria-checked', String(next));
+          const thumb = btn.querySelector('.switch-thumb');
+          if (next) {
+            btn.classList.add('bg-dark-primary-container');
+            btn.classList.remove('bg-dark-surface-container-highest', 'border', 'border-dark-outline-variant');
+            thumb.classList.add('bg-dark-on-primary-container', 'translate-x-5');
+            thumb.classList.remove('bg-dark-on-surface-variant', 'translate-x-0');
+          } else {
+            btn.classList.remove('bg-dark-primary-container');
+            btn.classList.add('bg-dark-surface-container-highest', 'border', 'border-dark-outline-variant');
+            thumb.classList.remove('bg-dark-on-primary-container', 'translate-x-5');
+            thumb.classList.add('bg-dark-on-surface-variant', 'translate-x-0');
+          }
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,543 @@
+<!DOCTYPE html><html lang="id" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catatan Jadwal &amp; Prioritas — LumaNote</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="e6b784d39c6bb77e===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'priority': '#FFB599',
+        'on-priority': '#5A1C00',
+        'success': '#4ADE80',
+        'on-success': '#052E16',
+        'light-primary': '#5728CF',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#7048E8',
+        'light-on-primary-container': '#EDE4FF',
+        'light-secondary': '#635499',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#C2B1FE',
+        'light-on-secondary-container': '#4F4084',
+        'light-tertiary': '#903100',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B84100',
+        'light-on-tertiary-container': '#FFE3DA',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FDF8FF',
+        'light-on-background': '#1C1A25',
+        'light-surface': '#FDF8FF',
+        'light-surface-dim': '#DDD7E8',
+        'light-surface-bright': '#FDF8FF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F7F1FF',
+        'light-surface-container': '#F1EBFC',
+        'light-surface-container-high': '#ECE5F6',
+        'light-surface-container-highest': '#E6E0F0',
+        'light-on-surface': '#1C1A25',
+        'light-surface-variant': '#E7DFF4',
+        'light-on-surface-variant': '#494455',
+        'light-outline': '#7A7486',
+        'light-outline-variant': '#CAC3D7',
+        'light-inverse-surface': '#312F3B',
+        'light-inverse-on-surface': '#F4EEFF',
+        'light-inverse-primary': '#CCBDFF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+        'dark-primary': '#CCBDFF',
+        'dark-on-primary': '#360096',
+        'dark-primary-container': '#7048E8',
+        'dark-on-primary-container': '#EDE4FF',
+        'dark-secondary': '#CCBDFF',
+        'dark-on-secondary': '#342468',
+        'dark-secondary-container': '#4D3E82',
+        'dark-on-secondary-container': '#BFAEFB',
+        'dark-tertiary': '#FFB599',
+        'dark-on-tertiary': '#5A1C00',
+        'dark-tertiary-container': '#B84100',
+        'dark-on-tertiary-container': '#FFE3DA',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#14121D',
+        'dark-on-background': '#E6E0F0',
+        'dark-surface': '#14121D',
+        'dark-surface-dim': '#14121D',
+        'dark-surface-bright': '#3A3744',
+        'dark-surface-container-lowest': '#0F0D18',
+        'dark-surface-container-low': '#1C1A25',
+        'dark-surface-container': '#201E2A',
+        'dark-surface-container-high': '#2B2834',
+        'dark-surface-container-highest': '#36333F',
+        'dark-on-surface': '#E6E0F0',
+        'dark-surface-variant': '#494455',
+        'dark-on-surface-variant': '#CAC3D7',
+        'dark-outline': '#948EA1',
+        'dark-outline-variant': '#494455',
+        'dark-inverse-surface': '#E6E0F0',
+        'dark-inverse-on-surface': '#312F3B',
+        'dark-inverse-primary': '#663CDD',
+        'dark-shadow': '#000000',
+        'dark-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '16px',
+        'md': '20px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'page-margin': '20px',
+        'section': '28px',
+      },
+      fontFamily: {
+        'display': ['"Wix Madefor Display"', 'sans-serif'],
+        'headline': ['"Wix Madefor Display"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Spline Sans Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.4px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-md': ['15px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'mono-time': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '260ms',
+        'surface-exit': '160ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;family=Wix+Madefor+Display:wght@600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .glass-dark {
+      box-shadow: 0 14px 36px -10px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 rgba(204, 189, 255, 0.14);
+    }
+    .glass-glow {
+      box-shadow: 0 14px 32px -8px rgba(112, 72, 232, 0.45), inset 0 1px 0 0 rgba(237, 228, 255, 0.35);
+    }
+    .glass-dock {
+      box-shadow: 0 18px 40px -8px rgba(0, 0, 0, 0.7), inset 0 1px 0 0 rgba(204, 189, 255, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-dark-background text-dark-on-background font-body antialiased selection:bg-dark-primary-container selection:text-dark-on-primary-container">
+  <!-- Deep Obsidian-Violet Liquid Glass Canvas -->
+  <div id="swipe-area" class="relative min-h-screen w-full overflow-x-hidden bg-dark-background">
+    <!-- Ambient Violet Aura Blooms -->
+    <div aria-hidden="true" class="pointer-events-none fixed inset-0 overflow-hidden">
+      <div class="absolute -top-28 -left-16 w-80 h-80 rounded-full bg-dark-primary-container/30 blur-3xl"></div>
+      <div class="absolute top-1/3 -right-24 w-80 h-80 rounded-full bg-dark-secondary-container/25 blur-3xl"></div>
+      <div class="absolute bottom-8 left-1/4 w-64 h-64 rounded-full bg-dark-primary-container/15 blur-3xl"></div>
+    </div>
+
+    <!-- Main Mobile Container -->
+    <div class="relative z-10 max-w-md mx-auto min-h-screen px-page-margin pt-gutter-lg pb-32 flex flex-col gap-gutter-md">
+
+      <!-- Minimal Top Header -->
+      <header class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex flex-col gap-gutter-xs">
+          <a href="../calendar/CalendarView.html" class="inline-flex items-center gap-gutter-xs text-dark-primary hover:opacity-80 transition-opacity">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Selasa, 8 Des</span>
+            <span class="material-symbols-outlined text-label-sm" aria-hidden="true">calendar_month</span>
+          </a>
+          <h1 data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-dark-on-surface">
+            Catatan Jadwal
+          </h1>
+        </div>
+
+        <a href="../night-reminder/NightReminder.html" class="shrink-0 inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-dark-surface-container-low/75 backdrop-blur-xl border border-dark-outline-variant/60 text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Pengingat malam pukul 21:00">
+          <span class="material-symbols-outlined text-label-lg text-dark-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bedtime</span>
+          <span data-design-text-token="mono-time" class="font-mono text-mono-time tabular-nums">21:00</span>
+        </a>
+      </header>
+
+      <!-- Minimal Filter Chips -->
+      <nav aria-label="Filter jadwal" class="flex items-center justify-between gap-gutter-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <button id="filter-all" data-component-id="chip-filter-active" data-component-type="chip" data-component-variant="filter" type="button" aria-pressed="true" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow transition-colors duration-state-change">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Semua</span>
+          </button>
+
+          <button id="filter-priority" data-component-id="chip-action" data-component-type="chip" data-component-variant="action" type="button" aria-pressed="false" class="inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-dark-surface-container-low/70 backdrop-blur-md border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-label-sm text-dark-tertiary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+            <span data-design-text-token="label-sm" class="font-label text-label-sm">Prioritas</span>
+          </button>
+        </div>
+
+        <span id="summary-count" data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant tabular-nums">
+          2 prioritas
+        </span>
+      </nav>
+
+      <!-- Main Liquid Glass Notepad Sheet -->
+      <main class="flex flex-col gap-gutter-md">
+        <section data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" aria-label="Notepad jadwal" class="relative glass-dark rounded-lg bg-dark-surface-container-low/65 backdrop-blur-2xl border border-dark-outline-variant/50 p-gutter-md flex flex-col gap-gutter-sm">
+          <!-- Card Header with 3-Dot Share Menu -->
+          <div class="flex items-center justify-between gap-gutter-sm pb-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-dark-on-surface-variant">Notepad Harian</span>
+            <div class="relative">
+              <button id="share-menu-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Menu bagikan catatan" class="inline-flex items-center justify-center w-8 h-8 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">more_vert</span>
+              </button>
+
+              <!-- 3-Dot Share Popover -->
+              <div id="share-menu-dropdown" role="menu" aria-label="Bagikan sebagai" class="hidden absolute right-0 top-10 z-40 w-44 rounded-md bg-dark-surface-container/95 backdrop-blur-2xl border border-dark-outline-variant/70 glass-dark p-1.5 flex flex-col gap-gutter-xs">
+                <span data-design-text-token="label-sm" class="px-2.5 py-1 font-label text-label-sm text-dark-on-surface-variant">Bagikan sebagai</span>
+                <button type="button" role="menuitem" data-export="TXT" class="export-item flex items-center justify-between px-2.5 py-2 rounded-sm text-dark-on-surface hover:bg-dark-primary-container/40 transition-colors">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">Teks Biasa</span>
+                  <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-primary">.txt</span>
+                </button>
+                <button type="button" role="menuitem" data-export="JSON" class="export-item flex items-center justify-between px-2.5 py-2 rounded-sm text-dark-on-surface hover:bg-dark-primary-container/40 transition-colors">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">Data Terstruktur</span>
+                  <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-primary">.json</span>
+                </button>
+                <button type="button" role="menuitem" data-export="CSV" class="export-item flex items-center justify-between px-2.5 py-2 rounded-sm text-dark-on-surface hover:bg-dark-primary-container/40 transition-colors">
+                  <span data-design-text-token="body-sm" class="font-body text-body-sm">Tabel Jadwal</span>
+                  <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-primary">.csv</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Quick Notepad Input -->
+          <form id="notepad-form" class="flex items-center gap-gutter-sm pb-gutter-sm border-b border-dark-outline-variant/40">
+            <label for="notepad-input" class="sr-only">Tulis jadwal</label>
+            <input id="notepad-input" type="text" placeholder="09:00 Tulis jadwal..." class="w-full bg-transparent border-0 p-0 font-body text-body-md text-dark-on-surface placeholder:text-dark-on-surface-variant focus:ring-0">
+            <button id="toggle-new-priority" type="button" aria-pressed="false" aria-label="Tandai prioritas" class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-surface-container/80 border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-tertiary transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
+            </button>
+            <button type="submit" aria-label="Tambah jadwal" class="shrink-0 inline-flex items-center justify-center w-9 h-9 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow active:scale-95 transition-transform duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+            </button>
+          </form>
+
+          <!-- Clean Notepad Lines -->
+          <ul id="schedule-list" class="flex flex-col divide-y divide-dark-outline-variant/30" aria-label="Daftar jadwal">
+            <li class="schedule-row py-3 flex items-center gap-gutter-sm" data-priority="true" data-done="false">
+              <button type="button" class="check-btn shrink-0 w-5 h-5 rounded-full border-2 border-dark-primary flex items-center justify-center transition-colors duration-state-change" aria-label="Selesai">
+                <span class="material-symbols-outlined text-label-sm text-dark-on-primary hidden" aria-hidden="true">check</span>
+              </button>
+              <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-primary tabular-nums shrink-0">08:30</span>
+              <p data-design-text-token="body-md" class="row-text flex-1 min-w-0 font-body text-body-md text-dark-on-surface text-pretty">
+                Sinkronisasi desain tim
+              </p>
+              <button type="button" class="star-btn shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-dark-tertiary hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Prioritas" aria-pressed="true">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              </button>
+            </li>
+
+            <li class="schedule-row py-3 flex items-center gap-gutter-sm" data-priority="true" data-done="false">
+              <button type="button" class="check-btn shrink-0 w-5 h-5 rounded-full border-2 border-dark-primary flex items-center justify-center transition-colors duration-state-change" aria-label="Selesai">
+                <span class="material-symbols-outlined text-label-sm text-dark-on-primary hidden" aria-hidden="true">check</span>
+              </button>
+              <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-primary tabular-nums shrink-0">10:30</span>
+              <p data-design-text-token="body-md" class="row-text flex-1 min-w-0 font-body text-body-md text-dark-on-surface text-pretty">
+                Kirim revisi proposal klien
+              </p>
+              <button type="button" class="star-btn shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-dark-tertiary hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Prioritas" aria-pressed="true">
+                <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              </button>
+            </li>
+
+            <li class="schedule-row py-3 flex items-center gap-gutter-sm" data-priority="false" data-done="false">
+              <button type="button" class="check-btn shrink-0 w-5 h-5 rounded-full border-2 border-dark-outline-variant flex items-center justify-center transition-colors duration-state-change" aria-label="Selesai">
+                <span class="material-symbols-outlined text-label-sm text-dark-on-primary hidden" aria-hidden="true">check</span>
+              </button>
+              <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-on-surface-variant tabular-nums shrink-0">14:00</span>
+              <p data-design-text-token="body-md" class="row-text flex-1 min-w-0 font-body text-body-md text-dark-on-surface text-pretty">
+                Beli kopi &amp; catatan mingguan
+              </p>
+              <button type="button" class="star-btn shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-dark-on-surface-variant hover:text-dark-tertiary hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Prioritas" aria-pressed="false">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
+              </button>
+            </li>
+
+            <li class="schedule-row py-3 flex items-center gap-gutter-sm" data-priority="false" data-done="false">
+              <button type="button" class="check-btn shrink-0 w-5 h-5 rounded-full border-2 border-dark-outline-variant flex items-center justify-center transition-colors duration-state-change" aria-label="Selesai">
+                <span class="material-symbols-outlined text-label-sm text-dark-on-primary hidden" aria-hidden="true">check</span>
+              </button>
+              <span data-design-text-token="mono-time" class="font-mono text-mono-time text-dark-on-surface-variant tabular-nums shrink-0">19:30</span>
+              <p data-design-text-token="body-md" class="row-text flex-1 min-w-0 font-body text-body-md text-dark-on-surface text-pretty">
+                Olahraga ringan 30 menit
+              </p>
+              <button type="button" class="star-btn shrink-0 w-8 h-8 rounded-full flex items-center justify-center text-dark-on-surface-variant hover:text-dark-tertiary hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Prioritas" aria-pressed="false">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
+              </button>
+            </li>
+          </ul>
+        </section>
+
+        <!-- Share Toast Feedback -->
+        <div id="share-toast" role="status" class="hidden rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow px-gutter-md py-2 flex items-center justify-center gap-gutter-xs">
+          <span class="material-symbols-outlined text-label-lg" aria-hidden="true">ios_share</span>
+          <span id="share-toast-text" data-design-text-token="label-sm" class="font-label text-label-sm">Siap dibagikan</span>
+        </div>
+
+        <!-- Luminous Violet Highlight Card (Links to Night Reminder) -->
+        <a href="../night-reminder/NightReminder.html" data-component-id="card-interactive-2" data-component-type="card" data-component-variant="interactive" class="glass-glow rounded-lg bg-gradient-to-br from-dark-primary-container to-dark-secondary-container p-gutter-md flex items-center justify-between gap-gutter-md hover:opacity-95 transition-opacity duration-state-change">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <span class="material-symbols-outlined text-headline-md text-dark-on-primary-container shrink-0" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">notifications_active</span>
+            <div class="flex flex-col min-w-0">
+              <span data-design-text-token="title-md" class="font-title text-title-md text-dark-on-primary-container">Pengingat Otomatis</span>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-dark-on-primary-container/90">Malam 21:00 · Hari H -15m</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-title-md text-dark-on-primary-container shrink-0" aria-hidden="true">chevron_right</span>
+        </a>
+      </main>
+    </div>
+
+    <!-- Floating Dark Liquid Glass 4-Tab Bottom Dock (Identical Shell) -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-5 left-0 right-0 z-30 px-page-margin pointer-events-none">
+      <div class="max-w-sm mx-auto pointer-events-auto glass-dock rounded-full bg-dark-surface-container/85 backdrop-blur-2xl border border-dark-outline-variant/60 p-1.5 grid grid-cols-4 gap-gutter-xs">
+        <a href="NotepadSchedule.html" aria-current="page" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow">
+          <span class="material-symbols-outlined text-title-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">edit_note</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Catatan</span>
+        </a>
+        <a href="../calendar/CalendarView.html" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/60 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Kalender</span>
+        </a>
+        <a href="../night-reminder/NightReminder.html" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/60 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">bedtime</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Pengingat</span>
+        </a>
+        <a href="../settings/Settings.html" class="flex flex-col items-center justify-center gap-0.5 py-2 rounded-full text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container-high/60 transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Setelan</span>
+        </a>
+      </div>
+    </nav>
+  </div>
+
+  <script>
+    (function () {
+      const form = document.getElementById('notepad-form');
+      const input = document.getElementById('notepad-input');
+      const list = document.getElementById('schedule-list');
+      const newPriorityBtn = document.getElementById('toggle-new-priority');
+      const filterAllBtn = document.getElementById('filter-all');
+      const filterPriorityBtn = document.getElementById('filter-priority');
+      const summaryCount = document.getElementById('summary-count');
+      const shareMenuBtn = document.getElementById('share-menu-btn');
+      const shareMenuDropdown = document.getElementById('share-menu-dropdown');
+      const shareToast = document.getElementById('share-toast');
+      const shareToastText = document.getElementById('share-toast-text');
+      const swipeArea = document.getElementById('swipe-area');
+
+      let isNewPriority = false;
+      let activeFilter = 'all';
+      let touchStartX = 0;
+
+      // Swipe right to open Calendar
+      swipeArea.addEventListener('touchstart', (e) => {
+        touchStartX = e.changedTouches[0].screenX;
+      }, { passive: true });
+      swipeArea.addEventListener('touchend', (e) => {
+        const diff = e.changedTouches[0].screenX - touchStartX;
+        if (diff > 80) {
+          window.location.href = '../calendar/CalendarView.html';
+        }
+      }, { passive: true });
+
+      // 3-dot Share Menu
+      shareMenuBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = !shareMenuDropdown.classList.contains('hidden');
+        shareMenuDropdown.classList.toggle('hidden', isOpen);
+        shareMenuBtn.setAttribute('aria-expanded', String(!isOpen));
+      });
+
+      document.addEventListener('click', () => {
+        shareMenuDropdown.classList.add('hidden');
+        shareMenuBtn.setAttribute('aria-expanded', 'false');
+      });
+
+      document.querySelectorAll('.export-item').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const fmt = btn.dataset.export;
+          shareMenuDropdown.classList.add('hidden');
+          shareMenuBtn.setAttribute('aria-expanded', 'false');
+          shareToastText.textContent = 'Catatan disiapkan sebagai .' + fmt.toLowerCase();
+          shareToast.classList.remove('hidden');
+          setTimeout(() => shareToast.classList.add('hidden'), 2400);
+        });
+      });
+
+      function updateSummary() {
+        const rows = Array.from(list.querySelectorAll('.schedule-row'));
+        const priorities = rows.filter(r => r.dataset.priority === 'true').length;
+        summaryCount.textContent = priorities + ' prioritas';
+      }
+
+      function applyFilter() {
+        const rows = Array.from(list.querySelectorAll('.schedule-row'));
+        rows.forEach(row => {
+          if (activeFilter === 'priority' && row.dataset.priority !== 'true') {
+            row.classList.add('hidden');
+          } else {
+            row.classList.remove('hidden');
+          }
+        });
+      }
+
+      filterAllBtn.addEventListener('click', () => {
+        activeFilter = 'all';
+        filterAllBtn.setAttribute('aria-pressed', 'true');
+        filterPriorityBtn.setAttribute('aria-pressed', 'false');
+        filterAllBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow transition-colors duration-state-change';
+        filterPriorityBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-dark-surface-container-low/70 backdrop-blur-md border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
+        applyFilter();
+      });
+
+      filterPriorityBtn.addEventListener('click', () => {
+        activeFilter = 'priority';
+        filterPriorityBtn.setAttribute('aria-pressed', 'true');
+        filterAllBtn.setAttribute('aria-pressed', 'false');
+        filterPriorityBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-dark-primary-container text-dark-on-primary-container glass-glow transition-colors duration-state-change';
+        filterAllBtn.className = 'inline-flex items-center gap-gutter-xs px-gutter-md py-1.5 rounded-full bg-dark-surface-container-low/70 backdrop-blur-md border border-dark-outline-variant/60 text-dark-on-surface-variant hover:text-dark-on-surface transition-colors duration-state-change';
+        applyFilter();
+      });
+
+      newPriorityBtn.addEventListener('click', () => {
+        isNewPriority = !isNewPriority;
+        newPriorityBtn.setAttribute('aria-pressed', String(isNewPriority));
+        if (isNewPriority) {
+          newPriorityBtn.classList.add('text-dark-tertiary', 'border-dark-tertiary');
+          newPriorityBtn.classList.remove('text-dark-on-surface-variant');
+          newPriorityBtn.querySelector('span').style.fontVariationSettings = "'FILL' 1";
+        } else {
+          newPriorityBtn.classList.remove('text-dark-tertiary', 'border-dark-tertiary');
+          newPriorityBtn.classList.add('text-dark-on-surface-variant');
+          newPriorityBtn.querySelector('span').style.fontVariationSettings = "'FILL' 0";
+        }
+      });
+
+      list.addEventListener('click', (e) => {
+        const checkBtn = e.target.closest('.check-btn');
+        const starBtn = e.target.closest('.star-btn');
+        const row = e.target.closest('.schedule-row');
+        if (!row) return;
+
+        if (checkBtn) {
+          const isDone = row.dataset.done === 'true';
+          row.dataset.done = String(!isDone);
+          const icon = checkBtn.querySelector('span');
+          const text = row.querySelector('.row-text');
+          if (!isDone) {
+            checkBtn.classList.add('bg-dark-primary', 'border-dark-primary');
+            checkBtn.classList.remove('border-dark-outline-variant');
+            icon.classList.remove('hidden');
+            text.classList.add('line-through', 'text-dark-on-surface-variant');
+            text.classList.remove('text-dark-on-surface');
+          } else {
+            checkBtn.classList.remove('bg-dark-primary');
+            icon.classList.add('hidden');
+            text.classList.remove('line-through', 'text-dark-on-surface-variant');
+            text.classList.add('text-dark-on-surface');
+          }
+        }
+
+        if (starBtn) {
+          const isPri = row.dataset.priority === 'true';
+          row.dataset.priority = String(!isPri);
+          starBtn.setAttribute('aria-pressed', String(!isPri));
+          const icon = starBtn.querySelector('span');
+          if (!isPri) {
+            starBtn.classList.add('text-dark-tertiary');
+            starBtn.classList.remove('text-dark-on-surface-variant');
+            icon.style.fontVariationSettings = "'FILL' 1";
+          } else {
+            starBtn.classList.remove('text-dark-tertiary');
+            starBtn.classList.add('text-dark-on-surface-variant');
+            icon.style.fontVariationSettings = "'FILL' 0";
+          }
+          updateSummary();
+          applyFilter();
+        }
+      });
+
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const raw = input.value.trim();
+        if (!raw) return;
+
+        const timeMatch = raw.match(/^(\d{1,2}[:.]\d{2})\s+(.*)$/);
+        const timeText = timeMatch ? timeMatch[1].replace('.', ':') : '--:--';
+        const bodyText = timeMatch ? timeMatch[2] : raw;
+
+        const li = document.createElement('li');
+        li.className = 'schedule-row py-3 flex items-center gap-gutter-sm';
+        li.dataset.priority = String(isNewPriority);
+        li.dataset.done = 'false';
+
+        li.innerHTML = `
+          <button type="button" class="check-btn shrink-0 w-5 h-5 rounded-full border-2 ${isNewPriority ? 'border-dark-primary' : 'border-dark-outline-variant'} flex items-center justify-center transition-colors duration-state-change" aria-label="Selesai">
+            <span class="material-symbols-outlined text-label-sm text-dark-on-primary hidden" aria-hidden="true">check</span>
+          </button>
+          <span data-design-text-token="mono-time" class="font-mono text-mono-time ${isNewPriority ? 'text-dark-primary' : 'text-dark-on-surface-variant'} tabular-nums shrink-0">${timeText}</span>
+          <p data-design-text-token="body-md" class="row-text flex-1 min-w-0 font-body text-body-md text-dark-on-surface text-pretty"></p>
+          <button type="button" class="star-btn shrink-0 w-8 h-8 rounded-full flex items-center justify-center ${isNewPriority ? 'text-dark-tertiary' : 'text-dark-on-surface-variant'} hover:bg-dark-surface-container transition-colors duration-state-change" aria-label="Prioritas" aria-pressed="${isNewPriority}">
+            <span class="material-symbols-outlined text-title-md" ${isNewPriority ? 'style="font-variation-settings: \'FILL\' 1;"' : ''} aria-hidden="true">star</span>
+          </button>
+        `;
+        li.querySelector('.row-text').textContent = bodyText;
+        list.prepend(li);
+
+        input.value = '';
+        updateSummary();
+        applyFilter();
+      });
+    })();
+  </script>
+
+
+</body></html>

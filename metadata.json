@@ -1,0 +1,6 @@
+{
+  "name": "LumaNote",
+  "description": "Obsidian-violet liquid glass schedule notepad, calendar marker, and night reminder app.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

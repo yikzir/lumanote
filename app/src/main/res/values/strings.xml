@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">LumaNote</string>
+    <string name="cd_calendar_month">Calendar</string>
+    <string name="cd_night_reminder">Night Reminder</string>
+    <string name="cd_share_menu">Share note menu</string>
+    <string name="cd_toggle_priority">Toggle priority</string>
+    <string name="cd_add_schedule">Add schedule</string>
+    <string name="cd_complete_task">Complete task</string>
+    <string name="cd_prev_month">Previous month</string>
+    <string name="cd_next_month">Next month</string>
+    <string name="cd_back_to_notes">Back to notes</string>
+    <string name="cd_chevron_right">Open</string>
+</resources>
