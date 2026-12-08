@@ -1,11 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -18,9 +15,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -74,16 +70,19 @@ import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.EntryType
 import com.example.data.NoteCardColor
+import com.example.data.RichTextCodec
 import com.example.data.ScheduleEntity
 import com.example.ui.LumaStrings
 import com.example.ui.components.CompactCardLinkChip
+import com.example.ui.components.SnappyEase
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.LumaMonoTimeStyle
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
 import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.ObsidianSurfaceHigh
 import com.example.ui.theme.ObsidianSurfaceLow
 import com.example.ui.theme.PeachPriority
 import com.example.ui.theme.VioletOnPrimary
@@ -116,10 +115,10 @@ fun ContextualSelectionTopBar(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = 16.dp,
+                    elevation = 14.dp,
                     shape = barShape,
-                    ambientColor = VioletPrimaryContainer.copy(alpha = 0.45f),
-                    spotColor = VioletPrimaryContainer.copy(alpha = 0.45f)
+                    ambientColor = VioletPrimaryContainer.copy(alpha = 0.40f),
+                    spotColor = VioletPrimaryContainer.copy(alpha = 0.40f)
                 ),
             shape = barShape,
             color = ObsidianSurfaceLow.copy(alpha = 0.96f),
@@ -193,7 +192,7 @@ fun ContextualSelectionTopBar(
                             onDismissRequest = { overflowExpanded = false },
                             containerColor = ObsidianSurface.copy(alpha = 0.97f),
                             shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.70f))
+                            border = BorderStroke(1.dp, GlassCardBorder)
                         ) {
                             DropdownMenuItem(
                                 text = {
@@ -283,52 +282,57 @@ fun SquareGridNoteCard(
     val latestDragEnd by rememberUpdatedState(onLongDragEnd)
 
     val entryType = card.parsedEntryType()
-    val lines = card.parsedBodyLines()
-    val palette = noteCardPalette(card.parsedCardColor())
-    val cardShape = RoundedCornerShape(22.dp)
+    val lines = remember(card.bodyLinesJson) { card.parsedBodyLines() }
+    val cardColorEnum = card.parsedCardColor()
+    val palette = noteCardPalette(cardColorEnum)
+    val cardShape = RoundedCornerShape(20.dp)
 
     val elevationDp by animateDpAsState(
-        targetValue = if (isDragging) 24.dp else 12.dp,
+        targetValue = if (isDragging) 18.dp else 4.dp,
+        animationSpec = tween(durationMillis = 150, easing = SnappyEase),
         label = "cardElevation"
     )
     var isPressed by remember { mutableStateOf(false) }
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed && !isDragging) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        animationSpec = tween(durationMillis = 110, easing = SnappyEase),
         label = "cardPressScale"
     )
     val entranceProgress = remember(card.id, staggerKey) { Animatable(0f) }
     LaunchedEffect(card.id, staggerKey) {
-        delay((entranceIndex.coerceIn(0, 8)) * 25L)
+        val staggerDelayMs = (entranceIndex.coerceIn(0, 2)) * 5L
+        if (staggerDelayMs > 0L) delay(staggerDelayMs)
         entranceProgress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+            animationSpec = tween(durationMillis = 160, easing = SnappyEase)
         )
     }
 
     val borderStrokeWidth = when {
-        isSelected -> 2.4.dp
-        isDragging -> 1.8.dp
+        isSelected -> 2.dp
+        isDragging -> 1.6.dp
         else -> 1.dp
     }
     val borderBrush = when {
         isSelected -> Brush.linearGradient(listOf(VioletPrimary, VioletPrimary))
-        isDragging -> Brush.linearGradient(listOf(VioletPrimary.copy(alpha = 0.85f), PeachPriority.copy(alpha = 0.65f)))
-        else -> Brush.verticalGradient(
-            colors = listOf(
-                palette.accentBorder.copy(alpha = if (card.parsedCardColor() == NoteCardColor.DEFAULT) 0.28f else 0.60f),
-                ObsidianOutlineVariant.copy(alpha = 0.50f)
-            )
-        )
+        isDragging -> Brush.linearGradient(listOf(VioletPrimary.copy(alpha = 0.85f), VioletPrimary.copy(alpha = 0.55f)))
+        cardColorEnum == NoteCardColor.DEFAULT -> Brush.linearGradient(listOf(GlassCardBorder, GlassCardBorder))
+        else -> Brush.linearGradient(listOf(palette.accentBorder, GlassCardBorder))
+    }
+    val cardBackground = if (cardColorEnum == NoteCardColor.DEFAULT) {
+        GlassCardSurface
+    } else {
+        palette.surface.copy(alpha = if (isDragging) 0.92f else 0.78f)
     }
 
     Surface(
         modifier = modifier
-            .aspectRatio(1f)
+            .fillMaxWidth()
+            .heightIn(min = 104.dp)
             .graphicsLayer {
                 val p = entranceProgress.value
                 alpha = p
-                translationY = (1f - p) * 10.dp.toPx()
+                translationY = (1f - p) * 6.dp.toPx()
                 scaleX = pressScale
                 scaleY = pressScale
             }
@@ -336,8 +340,8 @@ fun SquareGridNoteCard(
             .shadow(
                 elevation = elevationDp,
                 shape = cardShape,
-                ambientColor = if (isDragging || isSelected) VioletPrimaryContainer.copy(alpha = 0.65f) else Color.Black.copy(alpha = 0.55f),
-                spotColor = if (isDragging || isSelected) VioletPrimaryContainer.copy(alpha = 0.65f) else Color.Black.copy(alpha = 0.55f)
+                ambientColor = if (isDragging || isSelected) VioletPrimaryContainer.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.35f),
+                spotColor = if (isDragging || isSelected) VioletPrimaryContainer.copy(alpha = 0.55f) else Color.Black.copy(alpha = 0.35f)
             )
             .clip(cardShape)
             .border(borderStrokeWidth, borderBrush, cardShape)
@@ -372,17 +376,16 @@ fun SquareGridNoteCard(
                 )
             },
         shape = cardShape,
-        color = palette.surface.copy(alpha = if (isDragging) 0.92f else 0.78f),
+        color = cardBackground,
         contentColor = ObsidianOnSurface
     ) {
-        Box(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
-            ) {
-            // Top Row: Badge + Pin/Select/Star
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            // Top Row: Badge + Pin/Select/Star/Menu
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -403,8 +406,8 @@ fun SquareGridNoteCard(
                         val badgeLabel = if (compactDate.isNotEmpty()) "$compactDate · $timeStr" else timeStr
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = VioletPrimaryContainer.copy(alpha = 0.28f),
-                            border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.35f))
+                            color = VioletPrimaryContainer.copy(alpha = 0.20f),
+                            border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.38f))
                         ) {
                             Row(
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
@@ -434,8 +437,8 @@ fun SquareGridNoteCard(
                         }
                         Surface(
                             shape = RoundedCornerShape(999.dp),
-                            color = ObsidianSurfaceHigh.copy(alpha = 0.85f),
-                            border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.45f))
+                            color = GlassCardSurface,
+                            border = BorderStroke(1.dp, GlassCardBorder)
                         ) {
                             Text(
                                 text = noteBadgeLabel,
@@ -506,7 +509,7 @@ fun SquareGridNoteCard(
                                     onDismissRequest = { cardMenuExpanded = false },
                                     containerColor = ObsidianSurface.copy(alpha = 0.97f),
                                     shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.70f))
+                                    border = BorderStroke(1.dp, GlassCardBorder)
                                 ) {
                                     DropdownMenuItem(
                                         text = {
@@ -548,32 +551,34 @@ fun SquareGridNoteCard(
                 }
             }
 
-            // Middle Body: Clean Card Title + Checklist or Clean Note Body Preview
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f)
-                    .padding(top = 8.dp, bottom = 6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
+            // Dynamic Masonry Body: Clean Title + Rich Formatted Text / Checklist / Bullets
+            if (card.title.isNotBlank()) {
                 Text(
                     text = card.title,
                     style = MaterialTheme.typography.titleMedium.copy(
                         textDecoration = if (card.isDone) TextDecoration.LineThrough else TextDecoration.None
                     ),
                     color = if (card.isDone) ObsidianOnSurfaceVariant else ObsidianOnSurface,
-                    maxLines = if (lines.isEmpty()) 4 else 2,
+                    maxLines = 3,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
 
-                if (lines.isNotEmpty()) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(4.dp)
-                    ) {
-                        lines.take(3).forEachIndexed { idx, line ->
-                            if (line.isChecklist) {
+            val previewLimit = 6
+            if (lines.isNotEmpty()) {
+                val visibleLines = lines.take(previewLimit)
+                val singlePlainParagraph = visibleLines.size == 1 && !visibleLines.first().isChecklist && !visibleLines.first().isBullet
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(5.dp)
+                ) {
+                    visibleLines.forEachIndexed { idx, line ->
+                        val annotatedLine = remember(line.text) {
+                            RichTextCodec.toAnnotatedString(line.text)
+                        }
+                        when {
+                            line.isChecklist -> {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -586,12 +591,13 @@ fun SquareGridNoteCard(
                                             }
                                         )
                                         .padding(vertical = 1.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalAlignment = Alignment.Top
                                 ) {
                                     Box(
                                         modifier = Modifier
-                                            .size(12.dp)
+                                            .padding(top = 3.dp)
+                                            .size(13.dp)
                                             .clip(CircleShape)
                                             .background(if (line.isDone) VioletPrimary else Color.Transparent)
                                             .border(
@@ -606,13 +612,13 @@ fun SquareGridNoteCard(
                                                 imageVector = Icons.Filled.Check,
                                                 contentDescription = null,
                                                 tint = VioletOnPrimary,
-                                                modifier = Modifier.size(8.dp)
+                                                modifier = Modifier.size(9.dp)
                                             )
                                         }
                                     }
 
                                     Text(
-                                        text = line.text,
+                                        text = annotatedLine,
                                         style = MaterialTheme.typography.bodyMedium.copy(
                                             textDecoration = if (line.isDone) TextDecoration.LineThrough else TextDecoration.None
                                         ),
@@ -621,20 +627,42 @@ fun SquareGridNoteCard(
                                         } else {
                                             ObsidianOnSurfaceVariant
                                         },
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                            } else {
-                                val cleanLine = line.text
-                                    .removePrefix("# ")
-                                    .replace("**", "")
-                                    .replace("*", "")
+                            }
+
+                            line.isBullet -> {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .padding(top = 7.dp, start = 2.dp)
+                                            .size(5.dp)
+                                            .clip(CircleShape)
+                                            .background(VioletPrimary)
+                                    )
+                                    Text(
+                                        text = annotatedLine,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = ObsidianOnSurfaceVariant,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                }
+                            }
+
+                            else -> {
                                 Text(
-                                    text = cleanLine,
+                                    text = annotatedLine,
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = ObsidianOnSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = if (singlePlainParagraph) 8 else 3,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
@@ -643,22 +671,21 @@ fun SquareGridNoteCard(
                 }
             }
 
-                if (lines.size > 3) {
-                    Text(
-                        text = "+${lines.size - 3} ${strings.morePointsSuffix}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = VioletPrimary.copy(alpha = 0.85f),
-                        maxLines = 1
-                    )
-                } else if (card.linkUrl.isNotBlank()) {
-                    CompactCardLinkChip(
-                        linkUrl = card.linkUrl,
-                        linkTitle = card.linkTitle,
-                        linkDomain = card.linkDomain
-                    )
-                } else {
-                    Spacer(modifier = Modifier.size(1.dp))
-                }
+            if (lines.size > previewLimit) {
+                Text(
+                    text = "+${lines.size - previewLimit} ${strings.morePointsSuffix}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = VioletPrimary.copy(alpha = 0.90f),
+                    maxLines = 1
+                )
+            }
+
+            if (card.linkUrl.isNotBlank()) {
+                CompactCardLinkChip(
+                    linkUrl = card.linkUrl,
+                    linkTitle = card.linkTitle,
+                    linkDomain = card.linkDomain
+                )
             }
         }
     }

@@ -6,6 +6,7 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -83,6 +84,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -99,16 +101,25 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.input.TransformedText
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import com.example.R
 import com.example.data.AppLanguage
@@ -117,6 +128,9 @@ import com.example.data.LinkMetadataHelper
 import com.example.data.LumaDate
 import com.example.data.NoteCardColor
 import com.example.data.NoteLine
+import com.example.data.RichSpan
+import com.example.data.RichTextCodec
+import com.example.data.RichTextDocument
 import com.example.data.ScheduleEntity
 import com.example.ui.LumaStrings
 import com.example.ui.components.CardConfettiOverlay
@@ -124,8 +138,10 @@ import com.example.ui.components.CompletionSoundPlayer
 import com.example.ui.components.GlassCard
 import com.example.ui.components.LinkPreviewCard
 import com.example.ui.components.ObsidianVioletBackdrop
-import com.example.ui.theme.ErrorContainer
+import com.example.ui.components.SnappyEase
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.LumaMonoTimeStyle
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
@@ -145,12 +161,23 @@ private enum class EditorToolbarPanel {
     COLOR
 }
 
+private enum class EditorBlockType {
+    PLAIN,
+    CHECKLIST,
+    BULLET
+}
+
 private data class EditorBlock(
     val key: Long,
-    val isChecklist: Boolean,
+    val blockType: EditorBlockType,
     val isDone: Boolean,
-    val text: TextFieldValue
-)
+    val isHeading: Boolean,
+    val text: TextFieldValue,
+    val spans: List<RichSpan> = emptyList()
+) {
+    val isChecklist: Boolean get() = blockType == EditorBlockType.CHECKLIST
+    val isBullet: Boolean get() = blockType == EditorBlockType.BULLET
+}
 
 private data class EditorSnapshot(
     val title: String,
@@ -166,25 +193,44 @@ private fun buildBlocksFromLines(
         return listOf(
             EditorBlock(
                 key = nextKey(),
-                isChecklist = false,
+                blockType = EditorBlockType.PLAIN,
                 isDone = false,
+                isHeading = false,
                 text = TextFieldValue("")
             )
         )
     }
 
     val result = mutableListOf<EditorBlock>()
-    val plainBuffer = mutableListOf<String>()
+    val plainBuffer = mutableListOf<RichTextDocument>()
 
     fun flushPlainBuffer() {
         if (plainBuffer.isNotEmpty()) {
-            val joined = plainBuffer.joinToString("\n")
+            val combinedText = StringBuilder()
+            val combinedSpans = mutableListOf<RichSpan>()
+            var allHeading = plainBuffer.size == 1 && plainBuffer.first().isHeading
+            plainBuffer.forEachIndexed { index, doc ->
+                val offset = combinedText.length
+                combinedText.append(doc.plainText)
+                doc.spans.forEach { sp ->
+                    combinedSpans.add(sp.copy(start = sp.start + offset, end = sp.end + offset))
+                }
+                if (doc.isHeading && plainBuffer.size > 1 && doc.plainText.isNotEmpty()) {
+                    combinedSpans.add(RichSpan(offset, offset + doc.plainText.length, bold = true))
+                }
+                if (index < plainBuffer.lastIndex) {
+                    combinedText.append('\n')
+                }
+            }
+            val joined = combinedText.toString()
             result.add(
                 EditorBlock(
                     key = nextKey(),
-                    isChecklist = false,
+                    blockType = EditorBlockType.PLAIN,
                     isDone = false,
-                    text = TextFieldValue(joined, TextRange(joined.length))
+                    isHeading = allHeading,
+                    text = TextFieldValue(joined, TextRange(joined.length)),
+                    spans = RichTextCodec.normalizeSpans(joined.length, combinedSpans)
                 )
             )
             plainBuffer.clear()
@@ -192,29 +238,49 @@ private fun buildBlocksFromLines(
     }
 
     lines.forEach { line ->
-        if (line.isChecklist) {
-            flushPlainBuffer()
-            result.add(
-                EditorBlock(
-                    key = nextKey(),
-                    isChecklist = true,
-                    isDone = line.isDone,
-                    text = TextFieldValue(line.text, TextRange(line.text.length))
+        val doc = RichTextCodec.decode(line.text)
+        when {
+            line.isChecklist -> {
+                flushPlainBuffer()
+                result.add(
+                    EditorBlock(
+                        key = nextKey(),
+                        blockType = EditorBlockType.CHECKLIST,
+                        isDone = line.isDone,
+                        isHeading = doc.isHeading,
+                        text = TextFieldValue(doc.plainText, TextRange(doc.plainText.length)),
+                        spans = doc.spans
+                    )
                 )
-            )
-        } else {
-            plainBuffer.add(line.text)
+            }
+            line.isBullet -> {
+                flushPlainBuffer()
+                result.add(
+                    EditorBlock(
+                        key = nextKey(),
+                        blockType = EditorBlockType.BULLET,
+                        isDone = false,
+                        isHeading = doc.isHeading,
+                        text = TextFieldValue(doc.plainText, TextRange(doc.plainText.length)),
+                        spans = doc.spans
+                    )
+                )
+            }
+            else -> {
+                plainBuffer.add(doc)
+            }
         }
     }
     flushPlainBuffer()
 
-    // Ensure there is always a plain-text area below a trailing checklist so users can seamlessly mix paragraphs
-    if (result.lastOrNull()?.isChecklist == true) {
+    // Ensure a plain-text region below a trailing list so users can seamlessly continue with paragraphs
+    if (result.lastOrNull()?.blockType != EditorBlockType.PLAIN) {
         result.add(
             EditorBlock(
                 key = nextKey(),
-                isChecklist = false,
+                blockType = EditorBlockType.PLAIN,
                 isDone = false,
+                isHeading = false,
                 text = TextFieldValue("")
             )
         )
@@ -225,19 +291,83 @@ private fun buildBlocksFromLines(
 private fun flattenBlocksToLines(blocks: List<EditorBlock>): List<NoteLine> {
     val lines = mutableListOf<NoteLine>()
     blocks.forEach { block ->
-        if (block.isChecklist) {
-            val trimmed = block.text.text.trim()
-            if (trimmed.isNotEmpty()) {
-                lines.add(NoteLine(text = trimmed, isDone = block.isDone, isChecklist = true))
-            }
-        } else {
-            block.text.text
-                .lines()
-                .map { it.trim() }
-                .filter { it.isNotEmpty() }
-                .forEach { paragraphLine ->
-                    lines.add(NoteLine(text = paragraphLine, isDone = false, isChecklist = false))
+        when (block.blockType) {
+            EditorBlockType.CHECKLIST -> {
+                val trimmed = block.text.text.trim()
+                if (trimmed.isNotEmpty()) {
+                    val encoded = RichTextCodec.encode(
+                        RichTextDocument(
+                            plainText = block.text.text,
+                            spans = block.spans,
+                            isHeading = block.isHeading
+                        )
+                    ).trim()
+                    lines.add(
+                        NoteLine(
+                            text = encoded,
+                            isDone = block.isDone,
+                            isChecklist = true,
+                            isBullet = false
+                        )
+                    )
                 }
+            }
+            EditorBlockType.BULLET -> {
+                val trimmed = block.text.text.trim()
+                if (trimmed.isNotEmpty()) {
+                    val encoded = RichTextCodec.encode(
+                        RichTextDocument(
+                            plainText = block.text.text,
+                            spans = block.spans,
+                            isHeading = block.isHeading
+                        )
+                    ).trim()
+                    lines.add(
+                        NoteLine(
+                            text = encoded,
+                            isDone = false,
+                            isChecklist = false,
+                            isBullet = true
+                        )
+                    )
+                }
+            }
+            EditorBlockType.PLAIN -> {
+                val fullText = block.text.text
+                if (fullText.isBlank()) return@forEach
+                var cursor = 0
+                fullText.split('\n').forEach { segment ->
+                    val segStart = cursor
+                    val segEnd = cursor + segment.length
+                    cursor = segEnd + 1
+                    val leadingTrim = segment.indexOfFirst { !it.isWhitespace() }
+                    if (leadingTrim == -1) return@forEach
+                    val trailingTrimEnd = segment.indexOfLast { !it.isWhitespace() } + 1
+                    val trimmedPlain = segment.substring(leadingTrim, trailingTrimEnd)
+                    val absStart = segStart + leadingTrim
+                    val absEnd = segStart + trailingTrimEnd
+                    val segSpans = block.spans.mapNotNull { sp ->
+                        val s = maxOf(absStart, sp.start) - absStart
+                        val e = minOf(absEnd, sp.end) - absStart
+                        if (s < e) sp.copy(start = s, end = e) else null
+                    }
+                    val encoded = RichTextCodec.encode(
+                        RichTextDocument(
+                            plainText = trimmedPlain,
+                            spans = RichTextCodec.normalizeSpans(trimmedPlain.length, segSpans),
+                            isHeading = block.isHeading && !fullText.contains('\n')
+                        )
+                    )
+                    lines.add(
+                        NoteLine(
+                            text = encoded,
+                            isDone = false,
+                            isChecklist = false,
+                            isBullet = false
+                        )
+                    )
+                }
+            }
         }
     }
     return lines
@@ -300,6 +430,10 @@ fun FullScreenCardEditor(
     var title by remember(card.id) { mutableStateOf(initialSnapshot.title) }
     var blocks by remember(card.id) { mutableStateOf(initialBlocks) }
     var focusedBlockKey by remember(card.id) { mutableStateOf(initialBlocks.firstOrNull()?.key) }
+    var pendingFocusKey by remember(card.id) { mutableStateOf<Long?>(null) }
+    var activeBoldInput by remember(card.id) { mutableStateOf(false) }
+    var activeItalicInput by remember(card.id) { mutableStateOf(false) }
+
     var cardColor by remember(card.id) { mutableStateOf(initialSnapshot.cardColor) }
     var linkUrl by remember(card.id) { mutableStateOf(card.linkUrl) }
     var linkTitle by remember(card.id) { mutableStateOf(card.linkTitle) }
@@ -316,6 +450,7 @@ fun FullScreenCardEditor(
     var editorConfettiKey by remember(card.id) { mutableIntStateOf(0) }
     val titleFocusRequester = remember(card.id) { FocusRequester() }
     val trailingTextFocusRequester = remember(card.id) { FocusRequester() }
+    val blockFocusRequesters = remember(card.id) { mutableStateMapOf<Long, FocusRequester>() }
 
     val scope = rememberCoroutineScope()
     val density = LocalDensity.current
@@ -331,8 +466,16 @@ fun FullScreenCardEditor(
 
     LaunchedEffect(card.id) {
         if (card.id == 0L) {
-            delay(140)
             runCatching { titleFocusRequester.requestFocus() }
+        }
+    }
+
+    LaunchedEffect(pendingFocusKey, blocks) {
+        val keyToFocus = pendingFocusKey ?: return@LaunchedEffect
+        val requester = blockFocusRequesters[keyToFocus]
+        if (requester != null) {
+            runCatching { requester.requestFocus() }
+            pendingFocusKey = null
         }
     }
 
@@ -369,6 +512,32 @@ fun FullScreenCardEditor(
 
     val focusedBlock = blocks.firstOrNull { it.key == focusedBlockKey } ?: blocks.lastOrNull()
     val isFocusedChecklist = focusedBlock?.isChecklist == true
+    val isFocusedBullet = focusedBlock?.isBullet == true
+    val isFocusedHeading = focusedBlock?.isHeading == true
+
+    fun syncActiveStylesForBlock(block: EditorBlock) {
+        val sel = block.text.selection
+        if (sel.min < sel.max) {
+            val s = sel.min.coerceIn(0, block.text.text.length)
+            val e = sel.max.coerceIn(0, block.text.text.length)
+            val allBold = (s until e).all { pos ->
+                block.spans.any { it.bold && pos in it.start until it.end }
+            }
+            val allItalic = (s until e).all { pos ->
+                block.spans.any { it.italic && pos in it.start until it.end }
+            }
+            activeBoldInput = allBold
+            activeItalicInput = allItalic
+        } else {
+            val (b, it) = RichTextCodec.stylesAtCursor(
+                textLength = block.text.text.length,
+                cursor = sel.start,
+                spans = block.spans
+            )
+            activeBoldInput = b
+            activeItalicInput = it
+        }
+    }
 
     fun pushSnapshot(
         newTitle: String = title,
@@ -404,6 +573,7 @@ fun FullScreenCardEditor(
         val rebuilt = buildBlocksFromLines(snap.blocks, ::nextBlockKey)
         blocks = rebuilt
         focusedBlockKey = rebuilt.firstOrNull()?.key
+        rebuilt.firstOrNull()?.let { syncActiveStylesForBlock(it) }
         cardColor = snap.cardColor
     }
 
@@ -421,20 +591,48 @@ fun FullScreenCardEditor(
         }
     }
 
-    fun toggleChecklistAtFocusedBlock() {
+    fun ensureTrailingPlainArea(list: MutableList<EditorBlock>) {
+        if (list.lastOrNull()?.blockType != EditorBlockType.PLAIN) {
+            list.add(
+                EditorBlock(
+                    key = nextBlockKey(),
+                    blockType = EditorBlockType.PLAIN,
+                    isDone = false,
+                    isHeading = false,
+                    text = TextFieldValue("")
+                )
+            )
+        }
+    }
+
+    fun toggleBlockTypeAtFocusedBlock(targetType: EditorBlockType) {
         val targetIdx = blocks.indexOfFirst { it.key == focusedBlockKey }.takeIf { it >= 0 } ?: blocks.lastIndex
         if (targetIdx !in blocks.indices) return
         val target = blocks[targetIdx]
 
-        if (target.isChecklist) {
-            // Convert only the focused checklist block into plain text, preserving all other checklist blocks
+        if (target.blockType == targetType) {
             val updated = blocks.toMutableList()
-            updated[targetIdx] = target.copy(isChecklist = false, isDone = false)
+            updated[targetIdx] = target.copy(
+                blockType = EditorBlockType.PLAIN,
+                isDone = false
+            )
             blocks = updated
             focusedBlockKey = updated[targetIdx].key
+            pendingFocusKey = updated[targetIdx].key
+            pushSnapshot(newBlocks = updated)
+        } else if (target.blockType != EditorBlockType.PLAIN) {
+            val updated = blocks.toMutableList()
+            updated[targetIdx] = target.copy(
+                blockType = targetType,
+                isDone = false
+            )
+            ensureTrailingPlainArea(updated)
+            blocks = updated
+            focusedBlockKey = updated[targetIdx].key
+            pendingFocusKey = updated[targetIdx].key
             pushSnapshot(newBlocks = updated)
         } else {
-            // Split plain-text block at the active cursor line into plain text (before) -> checklist item -> plain text (after)
+            // Split plain-text block at active cursor line: before (PLAIN) -> new list item -> after (PLAIN)
             val text = target.text.text
             val cursor = target.text.selection.start.coerceIn(0, text.length)
             val lineStart = text.lastIndexOf('\n', startIndex = (cursor - 1).coerceAtLeast(0)).let {
@@ -444,41 +642,54 @@ fun FullScreenCardEditor(
                 if (it == -1) text.length else it
             }
 
-            val beforeText = text.substring(0, lineStart).trimEnd('\n')
-            val activeLine = text.substring(lineStart, lineEnd)
-                .trim()
-                .removePrefix("• ")
-                .removePrefix("- ")
-                .trim()
-            val afterText = text.substring(lineEnd).trimStart('\n')
+            val fullDoc = RichTextDocument(plainText = text, spans = target.spans, isHeading = target.isHeading)
+            val (beforeRaw, restDoc) = RichTextCodec.splitDocumentAt(fullDoc, lineStart)
+            val (activeRaw, afterRaw) = RichTextCodec.splitDocumentAt(restDoc, (lineEnd - lineStart).coerceAtLeast(0))
+
+            val beforeTrimmed = beforeRaw.plainText.trimEnd('\n')
+            val afterTrimmedStart = afterRaw.plainText.indexOfFirst { it != '\n' }.let {
+                if (it == -1) afterRaw.plainText.length else it
+            }
+            val afterTrimmed = afterRaw.plainText.substring(afterTrimmedStart)
+            val afterSpans = afterRaw.spans.mapNotNull { sp ->
+                val s = maxOf(0, sp.start - afterTrimmedStart)
+                val e = sp.end - afterTrimmedStart
+                if (s < e) sp.copy(start = s, end = e) else null
+            }
 
             val replacement = mutableListOf<EditorBlock>()
-            if (beforeText.isNotEmpty()) {
+            if (beforeTrimmed.isNotEmpty()) {
                 replacement.add(
                     EditorBlock(
                         key = nextBlockKey(),
-                        isChecklist = false,
+                        blockType = EditorBlockType.PLAIN,
                         isDone = false,
-                        text = TextFieldValue(beforeText, TextRange(beforeText.length))
+                        isHeading = beforeRaw.isHeading,
+                        text = TextFieldValue(beforeTrimmed, TextRange(beforeTrimmed.length)),
+                        spans = RichTextCodec.normalizeSpans(beforeTrimmed.length, beforeRaw.spans)
                     )
                 )
             }
-            val newChecklistKey = nextBlockKey()
+            val newItemKey = nextBlockKey()
             replacement.add(
                 EditorBlock(
-                    key = newChecklistKey,
-                    isChecklist = true,
+                    key = newItemKey,
+                    blockType = targetType,
                     isDone = false,
-                    text = TextFieldValue(activeLine, TextRange(activeLine.length))
+                    isHeading = false,
+                    text = TextFieldValue(activeRaw.plainText, TextRange(activeRaw.plainText.length)),
+                    spans = activeRaw.spans
                 )
             )
-            if (afterText.isNotEmpty()) {
+            if (afterTrimmed.isNotEmpty()) {
                 replacement.add(
                     EditorBlock(
                         key = nextBlockKey(),
-                        isChecklist = false,
+                        blockType = EditorBlockType.PLAIN,
                         isDone = false,
-                        text = TextFieldValue(afterText, TextRange(afterText.length))
+                        isHeading = false,
+                        text = TextFieldValue(afterTrimmed, TextRange(afterTrimmed.length)),
+                        spans = RichTextCodec.normalizeSpans(afterTrimmed.length, afterSpans)
                     )
                 )
             }
@@ -486,24 +697,16 @@ fun FullScreenCardEditor(
             val updated = blocks.toMutableList()
             updated.removeAt(targetIdx)
             updated.addAll(targetIdx, replacement)
-            if (updated.lastOrNull()?.isChecklist == true) {
-                updated.add(
-                    EditorBlock(
-                        key = nextBlockKey(),
-                        isChecklist = false,
-                        isDone = false,
-                        text = TextFieldValue("")
-                    )
-                )
-            }
+            ensureTrailingPlainArea(updated)
 
             blocks = updated
-            focusedBlockKey = newChecklistKey
+            focusedBlockKey = newItemKey
+            pendingFocusKey = newItemKey
             pushSnapshot(newBlocks = updated)
         }
     }
 
-    fun applyWrapFormat(marker: String) {
+    fun toggleInlineStyle(toggleBold: Boolean = false, toggleItalic: Boolean = false) {
         val targetIdx = blocks.indexOfFirst { it.key == focusedBlockKey }.takeIf { it >= 0 } ?: blocks.lastIndex
         if (targetIdx !in blocks.indices) return
         val target = blocks[targetIdx]
@@ -511,47 +714,94 @@ fun FullScreenCardEditor(
         val sel = target.text.selection
         val start = sel.min.coerceIn(0, text.length)
         val end = sel.max.coerceIn(0, text.length)
-        val updatedValue = if (start < end) {
-            val selected = text.substring(start, end)
-            val newText = text.substring(0, start) + marker + selected + marker + text.substring(end)
-            val cursor = end + marker.length * 2
-            TextFieldValue(newText, TextRange(cursor))
+
+        if (start < end) {
+            val newSpans = RichTextCodec.toggleSpan(
+                textLength = text.length,
+                rangeStart = start,
+                rangeEnd = end,
+                spans = target.spans,
+                toggleBold = toggleBold,
+                toggleItalic = toggleItalic
+            )
+            val updated = blocks.toMutableList()
+            val updatedBlock = target.copy(spans = newSpans)
+            updated[targetIdx] = updatedBlock
+            blocks = updated
+            syncActiveStylesForBlock(updatedBlock)
+            pushSnapshot(newBlocks = updated)
         } else {
-            val placeholder = if (marker == "**") "bold" else "italic"
-            val insertion = "$marker$placeholder$marker"
-            val newText = text.substring(0, start) + insertion + text.substring(end)
-            TextFieldValue(newText, TextRange(start + marker.length, start + marker.length + placeholder.length))
+            if (toggleBold) activeBoldInput = !activeBoldInput
+            if (toggleItalic) activeItalicInput = !activeItalicInput
         }
+    }
+
+    fun toggleHeadingOnFocusedBlock() {
+        val targetIdx = blocks.indexOfFirst { it.key == focusedBlockKey }.takeIf { it >= 0 } ?: blocks.lastIndex
+        if (targetIdx !in blocks.indices) return
+        val target = blocks[targetIdx]
         val updated = blocks.toMutableList()
-        updated[targetIdx] = target.copy(text = updatedValue)
+        updated[targetIdx] = target.copy(isHeading = !target.isHeading)
         blocks = updated
         pushSnapshot(newBlocks = updated)
     }
 
-    fun applyLinePrefixFormat(prefix: String) {
-        val targetIdx = blocks.indexOfFirst { it.key == focusedBlockKey }.takeIf { it >= 0 } ?: blocks.lastIndex
-        if (targetIdx !in blocks.indices) return
-        val target = blocks[targetIdx]
-        val text = target.text.text
-        val cursor = target.text.selection.start.coerceIn(0, text.length)
-        val lineStart = text.lastIndexOf('\n', startIndex = (cursor - 1).coerceAtLeast(0)).let {
-            if (it == -1) 0 else it + 1
-        }
-        val lineEnd = text.indexOf('\n', startIndex = cursor).let {
-            if (it == -1) text.length else it
-        }
-        val currentLine = text.substring(lineStart, lineEnd)
-        val updatedLine = if (currentLine.startsWith(prefix)) {
-            currentLine.removePrefix(prefix)
-        } else {
-            prefix + currentLine.removePrefix("# ").removePrefix("• ")
-        }
-        val newText = text.substring(0, lineStart) + updatedLine + text.substring(lineEnd)
-        val updatedValue = TextFieldValue(newText, TextRange(lineStart + updatedLine.length))
+    fun handleListEnter(idx: Int, block: EditorBlock, splitIndex: Int = block.text.selection.min) {
         val updated = blocks.toMutableList()
-        updated[targetIdx] = target.copy(text = updatedValue)
+        if (block.text.text.isBlank()) {
+            // Pressing Enter on an empty checklist/bullet item exits the list back to plain text
+            val exited = block.copy(
+                blockType = EditorBlockType.PLAIN,
+                isDone = false,
+                text = TextFieldValue(""),
+                spans = emptyList()
+            )
+            updated[idx] = exited
+            blocks = updated
+            focusedBlockKey = exited.key
+            pendingFocusKey = exited.key
+            pushSnapshot(newBlocks = updated)
+        } else {
+            val doc = RichTextDocument(block.text.text, block.spans, block.isHeading)
+            val (leftDoc, rightDoc) = RichTextCodec.splitDocumentAt(doc, splitIndex)
+            updated[idx] = block.copy(
+                text = TextFieldValue(leftDoc.plainText, TextRange(leftDoc.plainText.length)),
+                spans = leftDoc.spans
+            )
+            val nextKey = nextBlockKey()
+            updated.add(
+                idx + 1,
+                EditorBlock(
+                    key = nextKey,
+                    blockType = block.blockType,
+                    isDone = false,
+                    isHeading = false,
+                    text = TextFieldValue(rightDoc.plainText, TextRange(0)),
+                    spans = rightDoc.spans
+                )
+            )
+            ensureTrailingPlainArea(updated)
+            blocks = updated
+            focusedBlockKey = nextKey
+            pendingFocusKey = nextKey
+            pushSnapshot(newBlocks = updated)
+        }
+    }
+
+    fun handleEmptyListBackspace(idx: Int, block: EditorBlock): Boolean {
+        if (block.blockType == EditorBlockType.PLAIN || block.text.text.isNotEmpty()) return false
+        val updated = blocks.toMutableList()
+        updated[idx] = block.copy(
+            blockType = EditorBlockType.PLAIN,
+            isDone = false,
+            text = TextFieldValue(""),
+            spans = emptyList()
+        )
         blocks = updated
+        focusedBlockKey = block.key
+        pendingFocusKey = block.key
         pushSnapshot(newBlocks = updated)
+        return true
     }
 
     if (showTimePicker) {
@@ -596,6 +846,16 @@ fun FullScreenCardEditor(
     }
 
     val palette = noteCardPalette(cardColor)
+    val sheetSurface = if (cardColor == NoteCardColor.DEFAULT) {
+        GlassCardSurface
+    } else {
+        palette.surface.copy(alpha = 0.82f)
+    }
+    val sheetBorder = if (cardColor == NoteCardColor.DEFAULT) {
+        GlassCardBorder
+    } else {
+        palette.accentBorder
+    }
 
     Box(
         modifier = modifier
@@ -721,8 +981,8 @@ fun FullScreenCardEditor(
                             .size(40.dp)
                             .testTag("full_editor_back_btn"),
                         shape = CircleShape,
-                        color = ObsidianSurfaceLow.copy(alpha = 0.80f),
-                        border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+                        color = GlassCardSurface,
+                        border = BorderStroke(1.dp, GlassCardBorder)
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
@@ -766,10 +1026,10 @@ fun FullScreenCardEditor(
                             .size(40.dp)
                             .testTag("full_editor_pin_btn"),
                         shape = CircleShape,
-                        color = if (isPinned) VioletPrimaryContainer.copy(alpha = 0.38f) else ObsidianSurfaceLow.copy(alpha = 0.80f),
+                        color = if (isPinned) VioletPrimaryContainer.copy(alpha = 0.28f) else GlassCardSurface,
                         border = BorderStroke(
                             1.dp,
-                            if (isPinned) VioletPrimary else ObsidianOutlineVariant.copy(alpha = 0.60f)
+                            if (isPinned) VioletPrimary else GlassCardBorder
                         )
                     ) {
                         Box(contentAlignment = Alignment.Center) {
@@ -789,8 +1049,8 @@ fun FullScreenCardEditor(
                                 .size(40.dp)
                                 .testTag("full_editor_more_btn"),
                             shape = CircleShape,
-                            color = ObsidianSurfaceLow.copy(alpha = 0.80f),
-                            border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+                            color = GlassCardSurface,
+                            border = BorderStroke(1.dp, GlassCardBorder)
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
@@ -807,7 +1067,7 @@ fun FullScreenCardEditor(
                             onDismissRequest = { editorMenuExpanded = false },
                             containerColor = ObsidianSurface.copy(alpha = 0.97f),
                             shape = RoundedCornerShape(18.dp),
-                            border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.70f))
+                            border = BorderStroke(1.dp, GlassCardBorder)
                         ) {
                             DropdownMenuItem(
                                 text = {
@@ -874,8 +1134,8 @@ fun FullScreenCardEditor(
                     val saveInteraction = remember { MutableInteractionSource() }
                     val isSavePressed by saveInteraction.collectIsPressedAsState()
                     val saveScale by animateFloatAsState(
-                        targetValue = if (isSavePressed) 0.97f else 1f,
-                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                        targetValue = if (isSavePressed) 0.96f else 1f,
+                        animationSpec = tween(durationMillis = 100, easing = SnappyEase),
                         label = "savePressScale"
                     )
                     Surface(
@@ -904,14 +1164,14 @@ fun FullScreenCardEditor(
                             }
                             .testTag("full_editor_save_btn")
                             .shadow(
-                                elevation = 12.dp,
+                                elevation = 10.dp,
                                 shape = RoundedCornerShape(999.dp),
-                                ambientColor = VioletPrimaryContainer.copy(alpha = 0.50f),
-                                spotColor = VioletPrimaryContainer.copy(alpha = 0.50f)
+                                ambientColor = VioletPrimaryContainer.copy(alpha = 0.45f),
+                                spotColor = VioletPrimaryContainer.copy(alpha = 0.45f)
                             ),
                         shape = RoundedCornerShape(999.dp),
                         color = VioletPrimaryContainer,
-                        border = BorderStroke(1.dp, VioletOnPrimaryContainer.copy(alpha = 0.28f))
+                        border = BorderStroke(1.dp, VioletOnPrimaryContainer.copy(alpha = 0.25f))
                     ) {
                         Row(
                             modifier = Modifier.padding(horizontal = 15.dp, vertical = 10.dp),
@@ -935,7 +1195,6 @@ fun FullScreenCardEditor(
             }
 
             if (!card.isOverallNote()) {
-                // Proportional Mode Toggle
                 EntryModeSegmentedToggle(
                     selectedMode = mode,
                     strings = strings,
@@ -954,7 +1213,7 @@ fun FullScreenCardEditor(
                     val isTimePressed by timeInteraction.collectIsPressedAsState()
                     val timeScale by animateFloatAsState(
                         targetValue = if (isTimePressed) 0.97f else 1f,
-                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                        animationSpec = tween(durationMillis = 100, easing = SnappyEase),
                         label = "timePressScale"
                     )
                     Surface(
@@ -967,7 +1226,7 @@ fun FullScreenCardEditor(
                             }
                             .testTag("full_editor_time_pill"),
                         shape = RoundedCornerShape(999.dp),
-                        color = ObsidianSurface.copy(alpha = 0.88f),
+                        color = GlassCardSurface,
                         border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.45f))
                     ) {
                         Row(
@@ -994,7 +1253,7 @@ fun FullScreenCardEditor(
                 val isPriPressed by priInteraction.collectIsPressedAsState()
                 val priScale by animateFloatAsState(
                     targetValue = if (isPriPressed) 0.97f else 1f,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    animationSpec = tween(durationMillis = 100, easing = SnappyEase),
                     label = "priPressScale"
                 )
                 Surface(
@@ -1007,10 +1266,10 @@ fun FullScreenCardEditor(
                         }
                         .testTag("full_editor_priority_chip"),
                     shape = RoundedCornerShape(999.dp),
-                    color = if (isPriority) PeachPriority.copy(alpha = 0.16f) else ObsidianSurface.copy(alpha = 0.85f),
+                    color = if (isPriority) VioletPrimaryContainer.copy(alpha = 0.24f) else GlassCardSurface,
                     border = BorderStroke(
                         1.dp,
-                        if (isPriority) PeachPriority else ObsidianOutlineVariant.copy(alpha = 0.55f)
+                        if (isPriority) VioletPrimary else GlassCardBorder
                     )
                 ) {
                     Row(
@@ -1036,7 +1295,7 @@ fun FullScreenCardEditor(
                 val isDonePressed by doneInteraction.collectIsPressedAsState()
                 val doneScale by animateFloatAsState(
                     targetValue = if (isDonePressed) 0.97f else 1f,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    animationSpec = tween(durationMillis = 100, easing = SnappyEase),
                     label = "donePressScale"
                 )
                 Surface(
@@ -1062,10 +1321,10 @@ fun FullScreenCardEditor(
                         }
                         .testTag("full_editor_done_chip"),
                     shape = RoundedCornerShape(999.dp),
-                    color = if (isDone) VioletPrimaryContainer.copy(alpha = 0.35f) else ObsidianSurface.copy(alpha = 0.85f),
+                    color = if (isDone) VioletPrimaryContainer.copy(alpha = 0.28f) else GlassCardSurface,
                     border = BorderStroke(
                         1.dp,
-                        if (isDone) VioletPrimary else ObsidianOutlineVariant.copy(alpha = 0.55f)
+                        if (isDone) VioletPrimary else GlassCardBorder
                     )
                 ) {
                     Row(
@@ -1088,7 +1347,7 @@ fun FullScreenCardEditor(
                 }
             }
 
-            // Full-Height Spacious Glass Writing Sheet with Hybrid Block Editor + Localized Confetti Overlay
+            // Full-Height Spacious Glass Writing Sheet with True WYSIWYG Rich Text & Smart List Blocks
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1097,8 +1356,8 @@ fun FullScreenCardEditor(
                 GlassCard(
                     modifier = Modifier.fillMaxSize(),
                     cornerRadius = 24.dp,
-                    surfaceColor = palette.surface.copy(alpha = 0.82f),
-                    borderColor = palette.accentBorder,
+                    surfaceColor = sheetSurface,
+                    borderColor = sheetBorder,
                     contentPadding = PaddingValues(18.dp)
                 ) {
                     Column(
@@ -1137,7 +1396,7 @@ fun FullScreenCardEditor(
 
                         HorizontalDivider(
                             thickness = 0.5.dp,
-                            color = ObsidianOutlineVariant.copy(alpha = 0.40f)
+                            color = GlassCardBorder
                         )
 
                         Column(
@@ -1149,132 +1408,233 @@ fun FullScreenCardEditor(
                             val hasAnyChecklist = blocks.any { it.isChecklist }
                             blocks.forEachIndexed { idx, block ->
                                 key(block.key) {
-                                    if (block.isChecklist) {
-                                        Row(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .padding(vertical = 1.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                                        ) {
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(20.dp)
-                                                    .clip(RoundedCornerShape(6.dp))
-                                                    .background(if (block.isDone) VioletPrimary else Color.Transparent)
-                                                    .border(
-                                                        1.6.dp,
-                                                        if (block.isDone) VioletPrimary else ObsidianOutlineVariant,
-                                                        RoundedCornerShape(6.dp)
-                                                    )
-                                                    .clickable(role = Role.Checkbox) {
-                                                        val updated = blocks.toMutableList()
-                                                        updated[idx] = block.copy(isDone = !block.isDone)
-                                                        blocks = updated
-                                                        pushSnapshot(newBlocks = updated)
-                                                    },
-                                                contentAlignment = Alignment.Center
-                                            ) {
-                                                if (block.isDone) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.Check,
-                                                        contentDescription = null,
-                                                        tint = VioletOnPrimary,
-                                                        modifier = Modifier.size(13.dp)
-                                                    )
-                                                }
-                                            }
+                                    val blockRequester = remember(block.key) { FocusRequester() }
+                                    blockFocusRequesters[block.key] = blockRequester
 
-                                            Box(modifier = Modifier.weight(1f)) {
-                                                if (block.text.text.isEmpty()) {
-                                                    Text(
-                                                        text = strings.addChecklistItem,
-                                                        style = MaterialTheme.typography.bodyLarge,
-                                                        color = ObsidianOnSurfaceVariant.copy(alpha = 0.48f)
-                                                    )
-                                                }
-                                                BasicTextField(
-                                                    value = block.text,
-                                                    onValueChange = { nextValue ->
-                                                        val textChanged = nextValue.text != block.text.text
-                                                        val updated = blocks.toMutableList()
-                                                        updated[idx] = block.copy(text = nextValue)
-                                                        blocks = updated
-                                                        if (textChanged) {
-                                                            pushSnapshot(newBlocks = updated)
-                                                        }
-                                                    },
-                                                    textStyle = MaterialTheme.typography.bodyLarge.copy(
-                                                        color = if (block.isDone) ObsidianOnSurfaceVariant else ObsidianOnSurface,
-                                                        textDecoration = if (block.isDone) TextDecoration.LineThrough else TextDecoration.None
-                                                    ),
-                                                    cursorBrush = SolidColor(VioletPrimary),
-                                                    modifier = Modifier
-                                                        .fillMaxWidth()
-                                                        .onFocusChanged { if (it.isFocused) focusedBlockKey = block.key }
-                                                        .testTag("checklist_item_input_$idx")
-                                                )
-                                            }
-
-                                            IconButton(
-                                                onClick = {
-                                                    val updated = blocks.toMutableList().apply {
-                                                        removeAt(idx)
-                                                    }
-                                                    val finalBlocks = if (updated.isEmpty()) {
-                                                        listOf(
-                                                            EditorBlock(
-                                                                key = nextBlockKey(),
-                                                                isChecklist = false,
-                                                                isDone = false,
-                                                                text = TextFieldValue("")
-                                                            )
-                                                        )
-                                                    } else {
-                                                        updated
-                                                    }
-                                                    blocks = finalBlocks
-                                                    if (focusedBlockKey == block.key) {
-                                                        focusedBlockKey = finalBlocks.firstOrNull()?.key
-                                                    }
-                                                    pushSnapshot(newBlocks = finalBlocks)
-                                                },
-                                                modifier = Modifier.size(26.dp)
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Filled.Close,
-                                                    contentDescription = null,
-                                                    tint = ObsidianOnSurfaceVariant.copy(alpha = 0.65f),
-                                                    modifier = Modifier.size(15.dp)
-                                                )
-                                            }
+                                    val richVisualTransformation = remember(block.spans, block.isHeading) {
+                                        VisualTransformation { raw ->
+                                            TransformedText(
+                                                text = RichTextCodec.toAnnotatedString(
+                                                    plainText = raw.text,
+                                                    spans = block.spans,
+                                                    baseWeight = if (block.isHeading) FontWeight.SemiBold else null
+                                                ),
+                                                offsetMapping = OffsetMapping.Identity
+                                            )
                                         }
+                                    }
 
-                                        // Show "+ Add item" right at the end of each contiguous checklist group
-                                        val nextIsChecklist = blocks.getOrNull(idx + 1)?.isChecklist == true
-                                        if (!nextIsChecklist) {
+                                    val baseBlockTextStyle = if (block.isHeading) {
+                                        MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp)
+                                    } else {
+                                        MaterialTheme.typography.bodyLarge
+                                    }
+
+                                    when (block.blockType) {
+                                        EditorBlockType.CHECKLIST -> {
                                             Row(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .clickable {
-                                                        val newKey = nextBlockKey()
-                                                        val updated = blocks.toMutableList()
-                                                        updated.add(
-                                                            idx + 1,
-                                                            EditorBlock(
-                                                                key = newKey,
-                                                                isChecklist = true,
-                                                                isDone = false,
-                                                                text = TextFieldValue("")
-                                                            )
+                                                    .padding(vertical = 1.dp),
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                            ) {
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(20.dp)
+                                                        .clip(RoundedCornerShape(6.dp))
+                                                        .background(if (block.isDone) VioletPrimary else Color.Transparent)
+                                                        .border(
+                                                            1.6.dp,
+                                                            if (block.isDone) VioletPrimary else ObsidianOutlineVariant,
+                                                            RoundedCornerShape(6.dp)
                                                         )
-                                                        blocks = updated
-                                                        focusedBlockKey = newKey
-                                                        pushSnapshot(newBlocks = updated)
+                                                        .clickable(role = Role.Checkbox) {
+                                                            val updated = blocks.toMutableList()
+                                                            updated[idx] = block.copy(isDone = !block.isDone)
+                                                            blocks = updated
+                                                            pushSnapshot(newBlocks = updated)
+                                                        },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    if (block.isDone) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.Check,
+                                                            contentDescription = null,
+                                                            tint = VioletOnPrimary,
+                                                            modifier = Modifier.size(13.dp)
+                                                        )
                                                     }
-                                                    .padding(vertical = 3.dp)
-                                                    .testTag("add_checklist_item_btn"),
+                                                }
+
+                                                Box(modifier = Modifier.weight(1f)) {
+                                                    if (block.text.text.isEmpty()) {
+                                                        Text(
+                                                            text = strings.addChecklistItem,
+                                                            style = baseBlockTextStyle,
+                                                            color = ObsidianOnSurfaceVariant.copy(alpha = 0.45f)
+                                                        )
+                                                    }
+                                                    BasicTextField(
+                                                        value = block.text,
+                                                        onValueChange = { nextValue ->
+                                                            val oldText = block.text.text
+                                                            val rawNew = nextValue.text
+                                                            val newlineIdx = rawNew.indexOf('\n')
+                                                            if (newlineIdx != -1) {
+                                                                val cleaned = rawNew.replace("\n", "")
+                                                                val cleanBlock = block.copy(
+                                                                    text = TextFieldValue(cleaned, TextRange(newlineIdx.coerceAtMost(cleaned.length))),
+                                                                    spans = RichTextCodec.reconcileSpansOnEdit(
+                                                                        oldText = oldText,
+                                                                        newText = cleaned,
+                                                                        oldSpans = block.spans,
+                                                                        activeBold = activeBoldInput,
+                                                                        activeItalic = activeItalicInput
+                                                                    )
+                                                                )
+                                                                handleListEnter(idx, cleanBlock, newlineIdx.coerceAtMost(cleaned.length))
+                                                            } else {
+                                                                val newSpans = RichTextCodec.reconcileSpansOnEdit(
+                                                                    oldText = oldText,
+                                                                    newText = rawNew,
+                                                                    oldSpans = block.spans,
+                                                                    activeBold = activeBoldInput,
+                                                                    activeItalic = activeItalicInput
+                                                                )
+                                                                val updatedBlock = block.copy(text = nextValue, spans = newSpans)
+                                                                val updated = blocks.toMutableList()
+                                                                updated[idx] = updatedBlock
+                                                                blocks = updated
+                                                                if (rawNew == oldText) {
+                                                                    syncActiveStylesForBlock(updatedBlock)
+                                                                } else {
+                                                                    pushSnapshot(newBlocks = updated)
+                                                                }
+                                                            }
+                                                        },
+                                                        visualTransformation = richVisualTransformation,
+                                                        textStyle = baseBlockTextStyle.copy(
+                                                            color = if (block.isDone) ObsidianOnSurfaceVariant else ObsidianOnSurface,
+                                                            textDecoration = if (block.isDone) TextDecoration.LineThrough else TextDecoration.None
+                                                        ),
+                                                        cursorBrush = SolidColor(VioletPrimary),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .focusRequester(blockRequester)
+                                                            .onPreviewKeyEvent { keyEvent ->
+                                                                if (keyEvent.type == KeyEventType.KeyDown) {
+                                                                    when (keyEvent.key) {
+                                                                        Key.Enter, Key.NumPadEnter -> {
+                                                                            handleListEnter(idx, block)
+                                                                            true
+                                                                        }
+                                                                        Key.Backspace -> handleEmptyListBackspace(idx, block)
+                                                                        else -> false
+                                                                    }
+                                                                } else {
+                                                                    false
+                                                                }
+                                                            }
+                                                            .onFocusChanged {
+                                                                if (it.isFocused) {
+                                                                    focusedBlockKey = block.key
+                                                                    syncActiveStylesForBlock(block)
+                                                                }
+                                                            }
+                                                            .testTag("checklist_item_input_$idx")
+                                                    )
+                                                }
+
+                                                IconButton(
+                                                    onClick = {
+                                                        val updated = blocks.toMutableList().apply {
+                                                            removeAt(idx)
+                                                        }
+                                                        val finalBlocks = if (updated.isEmpty()) {
+                                                            listOf(
+                                                                EditorBlock(
+                                                                    key = nextBlockKey(),
+                                                                    blockType = EditorBlockType.PLAIN,
+                                                                    isDone = false,
+                                                                    isHeading = false,
+                                                                    text = TextFieldValue("")
+                                                                )
+                                                            )
+                                                        } else {
+                                                            updated
+                                                        }
+                                                        blocks = finalBlocks
+                                                        if (focusedBlockKey == block.key) {
+                                                            focusedBlockKey = finalBlocks.firstOrNull()?.key
+                                                        }
+                                                        pushSnapshot(newBlocks = finalBlocks)
+                                                    },
+                                                    modifier = Modifier.size(26.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Close,
+                                                        contentDescription = null,
+                                                        tint = ObsidianOnSurfaceVariant.copy(alpha = 0.65f),
+                                                        modifier = Modifier.size(15.dp)
+                                                    )
+                                                }
+                                            }
+
+                                            val nextIsChecklist = blocks.getOrNull(idx + 1)?.isChecklist == true
+                                            if (!nextIsChecklist) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .clip(RoundedCornerShape(8.dp))
+                                                        .clickable {
+                                                            val newKey = nextBlockKey()
+                                                            val updated = blocks.toMutableList()
+                                                            updated.add(
+                                                                idx + 1,
+                                                                EditorBlock(
+                                                                    key = newKey,
+                                                                    blockType = EditorBlockType.CHECKLIST,
+                                                                    isDone = false,
+                                                                    isHeading = false,
+                                                                    text = TextFieldValue("")
+                                                                )
+                                                            )
+                                                            blocks = updated
+                                                            focusedBlockKey = newKey
+                                                            pendingFocusKey = newKey
+                                                            pushSnapshot(newBlocks = updated)
+                                                        }
+                                                        .padding(vertical = 3.dp)
+                                                        .testTag("add_checklist_item_btn"),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                                ) {
+                                                    Box(
+                                                        modifier = Modifier.size(20.dp),
+                                                        contentAlignment = Alignment.Center
+                                                    ) {
+                                                        Icon(
+                                                            imageVector = Icons.Filled.Add,
+                                                            contentDescription = null,
+                                                            tint = VioletPrimary,
+                                                            modifier = Modifier.size(18.dp)
+                                                        )
+                                                    }
+                                                    Text(
+                                                        text = strings.addChecklistItem,
+                                                        style = MaterialTheme.typography.bodyMedium,
+                                                        color = VioletPrimary
+                                                    )
+                                                }
+                                            }
+                                        }
+
+                                        EditorBlockType.BULLET -> {
+                                            Row(
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .padding(vertical = 1.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
@@ -1282,75 +1642,198 @@ fun FullScreenCardEditor(
                                                     modifier = Modifier.size(20.dp),
                                                     contentAlignment = Alignment.Center
                                                 ) {
-                                                    Icon(
-                                                        imageVector = Icons.Filled.Add,
-                                                        contentDescription = null,
-                                                        tint = VioletPrimary,
-                                                        modifier = Modifier.size(18.dp)
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(6.dp)
+                                                            .clip(CircleShape)
+                                                            .background(VioletPrimary)
                                                     )
                                                 }
-                                                Text(
-                                                    text = strings.addChecklistItem,
-                                                    style = MaterialTheme.typography.bodyMedium,
-                                                    color = VioletPrimary
-                                                )
+
+                                                Box(modifier = Modifier.weight(1f)) {
+                                                    if (block.text.text.isEmpty()) {
+                                                        Text(
+                                                            text = strings.pointsPlaceholder,
+                                                            style = baseBlockTextStyle,
+                                                            color = ObsidianOnSurfaceVariant.copy(alpha = 0.40f)
+                                                        )
+                                                    }
+                                                    BasicTextField(
+                                                        value = block.text,
+                                                        onValueChange = { nextValue ->
+                                                            val oldText = block.text.text
+                                                            val rawNew = nextValue.text
+                                                            val newlineIdx = rawNew.indexOf('\n')
+                                                            if (newlineIdx != -1) {
+                                                                val cleaned = rawNew.replace("\n", "")
+                                                                val cleanBlock = block.copy(
+                                                                    text = TextFieldValue(cleaned, TextRange(newlineIdx.coerceAtMost(cleaned.length))),
+                                                                    spans = RichTextCodec.reconcileSpansOnEdit(
+                                                                        oldText = oldText,
+                                                                        newText = cleaned,
+                                                                        oldSpans = block.spans,
+                                                                        activeBold = activeBoldInput,
+                                                                        activeItalic = activeItalicInput
+                                                                    )
+                                                                )
+                                                                handleListEnter(idx, cleanBlock, newlineIdx.coerceAtMost(cleaned.length))
+                                                            } else {
+                                                                val newSpans = RichTextCodec.reconcileSpansOnEdit(
+                                                                    oldText = oldText,
+                                                                    newText = rawNew,
+                                                                    oldSpans = block.spans,
+                                                                    activeBold = activeBoldInput,
+                                                                    activeItalic = activeItalicInput
+                                                                )
+                                                                val updatedBlock = block.copy(text = nextValue, spans = newSpans)
+                                                                val updated = blocks.toMutableList()
+                                                                updated[idx] = updatedBlock
+                                                                blocks = updated
+                                                                if (rawNew == oldText) {
+                                                                    syncActiveStylesForBlock(updatedBlock)
+                                                                } else {
+                                                                    pushSnapshot(newBlocks = updated)
+                                                                }
+                                                            }
+                                                        },
+                                                        visualTransformation = richVisualTransformation,
+                                                        textStyle = baseBlockTextStyle.copy(color = ObsidianOnSurface),
+                                                        cursorBrush = SolidColor(VioletPrimary),
+                                                        modifier = Modifier
+                                                            .fillMaxWidth()
+                                                            .focusRequester(blockRequester)
+                                                            .onPreviewKeyEvent { keyEvent ->
+                                                                if (keyEvent.type == KeyEventType.KeyDown) {
+                                                                    when (keyEvent.key) {
+                                                                        Key.Enter, Key.NumPadEnter -> {
+                                                                            handleListEnter(idx, block)
+                                                                            true
+                                                                        }
+                                                                        Key.Backspace -> handleEmptyListBackspace(idx, block)
+                                                                        else -> false
+                                                                    }
+                                                                } else {
+                                                                    false
+                                                                }
+                                                            }
+                                                            .onFocusChanged {
+                                                                if (it.isFocused) {
+                                                                    focusedBlockKey = block.key
+                                                                    syncActiveStylesForBlock(block)
+                                                                }
+                                                            }
+                                                            .testTag("bullet_item_input_$idx")
+                                                    )
+                                                }
+
+                                                IconButton(
+                                                    onClick = {
+                                                        val updated = blocks.toMutableList().apply {
+                                                            removeAt(idx)
+                                                        }
+                                                        val finalBlocks = if (updated.isEmpty()) {
+                                                            listOf(
+                                                                EditorBlock(
+                                                                    key = nextBlockKey(),
+                                                                    blockType = EditorBlockType.PLAIN,
+                                                                    isDone = false,
+                                                                    isHeading = false,
+                                                                    text = TextFieldValue("")
+                                                                )
+                                                            )
+                                                        } else {
+                                                            updated
+                                                        }
+                                                        blocks = finalBlocks
+                                                        if (focusedBlockKey == block.key) {
+                                                            focusedBlockKey = finalBlocks.firstOrNull()?.key
+                                                        }
+                                                        pushSnapshot(newBlocks = finalBlocks)
+                                                    },
+                                                    modifier = Modifier.size(26.dp)
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Filled.Close,
+                                                        contentDescription = null,
+                                                        tint = ObsidianOnSurfaceVariant.copy(alpha = 0.65f),
+                                                        modifier = Modifier.size(15.dp)
+                                                    )
+                                                }
                                             }
-                                        }
-                                    } else {
-                                        val interactionSource = remember(block.key) { MutableInteractionSource() }
-                                        val isHovered by interactionSource.collectIsHoveredAsState()
-                                        var isBlockFocused by remember(block.key) { mutableStateOf(false) }
-                                        val isBottomTrailing = hasAnyChecklist && idx == blocks.lastIndex && idx > 0
-                                        val placeholderAlpha = when {
-                                            isBlockFocused || isHovered -> 0.55f
-                                            isBottomTrailing -> 0.22f
-                                            else -> 0.55f
                                         }
 
-                                        Box(
-                                            modifier = Modifier
-                                                .fillMaxWidth()
-                                                .hoverable(interactionSource)
-                                                .padding(vertical = 2.dp)
-                                        ) {
-                                            if (block.text.text.isEmpty()) {
-                                                Text(
-                                                    text = if (hasAnyChecklist) strings.addTextNoteHint else strings.pointsPlaceholder,
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    color = ObsidianOnSurfaceVariant.copy(alpha = placeholderAlpha)
-                                                )
+                                        EditorBlockType.PLAIN -> {
+                                            val interactionSource = remember(block.key) { MutableInteractionSource() }
+                                            val isHovered by interactionSource.collectIsHoveredAsState()
+                                            var isBlockFocused by remember(block.key) { mutableStateOf(false) }
+                                            val isBottomTrailing = (hasAnyChecklist || blocks.any { it.isBullet }) &&
+                                                idx == blocks.lastIndex &&
+                                                idx > 0
+                                            val placeholderAlpha = when {
+                                                isBlockFocused || isHovered -> 0.50f
+                                                isBottomTrailing -> 0.22f
+                                                else -> 0.50f
                                             }
-                                            BasicTextField(
-                                                value = block.text,
-                                                onValueChange = { nextValue ->
-                                                    val textChanged = nextValue.text != block.text.text
-                                                    val updated = blocks.toMutableList()
-                                                    updated[idx] = block.copy(text = nextValue)
-                                                    blocks = updated
-                                                    if (textChanged) {
-                                                        pushSnapshot(newBlocks = updated)
-                                                    }
-                                                },
-                                                minLines = 1,
-                                                textStyle = MaterialTheme.typography.bodyLarge.copy(color = ObsidianOnSurface),
-                                                cursorBrush = SolidColor(VioletPrimary),
+
+                                            Box(
                                                 modifier = Modifier
                                                     .fillMaxWidth()
-                                                    .then(
-                                                        if (idx == blocks.lastIndex) {
-                                                            Modifier.focusRequester(trailingTextFocusRequester)
-                                                        } else {
-                                                            Modifier
-                                                        }
+                                                    .hoverable(interactionSource)
+                                                    .padding(vertical = 2.dp)
+                                            ) {
+                                                if (block.text.text.isEmpty()) {
+                                                    Text(
+                                                        text = if (hasAnyChecklist) strings.addTextNoteHint else strings.pointsPlaceholder,
+                                                        style = baseBlockTextStyle,
+                                                        color = ObsidianOnSurfaceVariant.copy(alpha = placeholderAlpha)
                                                     )
-                                                    .onFocusChanged { focusState ->
-                                                        isBlockFocused = focusState.isFocused
-                                                        if (focusState.isFocused) {
-                                                            focusedBlockKey = block.key
+                                                }
+                                                BasicTextField(
+                                                    value = block.text,
+                                                    onValueChange = { nextValue ->
+                                                        val oldText = block.text.text
+                                                        val newText = nextValue.text
+                                                        val newSpans = RichTextCodec.reconcileSpansOnEdit(
+                                                            oldText = oldText,
+                                                            newText = newText,
+                                                            oldSpans = block.spans,
+                                                            activeBold = activeBoldInput,
+                                                            activeItalic = activeItalicInput
+                                                        )
+                                                        val updatedBlock = block.copy(text = nextValue, spans = newSpans)
+                                                        val updated = blocks.toMutableList()
+                                                        updated[idx] = updatedBlock
+                                                        blocks = updated
+                                                        if (newText == oldText) {
+                                                            syncActiveStylesForBlock(updatedBlock)
+                                                        } else {
+                                                            pushSnapshot(newBlocks = updated)
                                                         }
-                                                    }
-                                                    .testTag(if (idx == blocks.lastIndex) "full_editor_points_field" else "hybrid_text_block_$idx")
-                                            )
+                                                    },
+                                                    minLines = 1,
+                                                    visualTransformation = richVisualTransformation,
+                                                    textStyle = baseBlockTextStyle.copy(color = ObsidianOnSurface),
+                                                    cursorBrush = SolidColor(VioletPrimary),
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .focusRequester(blockRequester)
+                                                        .then(
+                                                            if (idx == blocks.lastIndex) {
+                                                                Modifier.focusRequester(trailingTextFocusRequester)
+                                                            } else {
+                                                                Modifier
+                                                            }
+                                                        )
+                                                        .onFocusChanged { focusState ->
+                                                            isBlockFocused = focusState.isFocused
+                                                            if (focusState.isFocused) {
+                                                                focusedBlockKey = block.key
+                                                                syncActiveStylesForBlock(block)
+                                                            }
+                                                        }
+                                                        .testTag(if (idx == blocks.lastIndex) "full_editor_points_field" else "hybrid_text_block_$idx")
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -1374,7 +1857,7 @@ fun FullScreenCardEditor(
                             )
                         }
 
-                        // Tapping empty lower sheet area naturally focuses the trailing text block
+                        // Tapping empty lower sheet area focuses the trailing text block
                         val sheetTapSource = remember { MutableInteractionSource() }
                         Spacer(
                             modifier = Modifier
@@ -1384,7 +1867,7 @@ fun FullScreenCardEditor(
                                     interactionSource = sheetTapSource,
                                     indication = null
                                 ) {
-                                    if (blocks.lastOrNull()?.isChecklist == false) {
+                                    if (blocks.lastOrNull()?.blockType == EditorBlockType.PLAIN) {
                                         runCatching { trailingTextFocusRequester.requestFocus() }
                                     }
                                 }
@@ -1399,11 +1882,11 @@ fun FullScreenCardEditor(
                 )
             }
 
-            // Expandable Google Keep-style Sub-Panels (Formatting or Color Picker)
+            // Expandable Sub-Panels (Formatting or Color Picker) with Fast Snappy GPU Transitions
             AnimatedVisibility(
                 visible = activePanel == EditorToolbarPanel.FORMAT,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 }
+                enter = fadeIn(tween(150, easing = SnappyEase)) + slideInVertically(tween(150, easing = SnappyEase)) { it / 3 },
+                exit = fadeOut(tween(120, easing = SnappyEase)) + slideOutVertically(tween(120, easing = SnappyEase)) { it / 3 }
             ) {
                 Surface(
                     modifier = Modifier
@@ -1411,7 +1894,7 @@ fun FullScreenCardEditor(
                         .testTag("editor_format_panel"),
                     shape = RoundedCornerShape(18.dp),
                     color = ObsidianSurfaceLow.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+                    border = BorderStroke(1.dp, GlassCardBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -1424,26 +1907,30 @@ fun FullScreenCardEditor(
                         FormatChipButton(
                             icon = Icons.Filled.FormatBold,
                             label = strings.formatBold,
+                            active = activeBoldInput,
                             testTag = "format_bold_btn",
-                            onClick = { applyWrapFormat("**") }
+                            onClick = { toggleInlineStyle(toggleBold = true) }
                         )
                         FormatChipButton(
                             icon = Icons.Filled.FormatItalic,
                             label = strings.formatItalic,
+                            active = activeItalicInput,
                             testTag = "format_italic_btn",
-                            onClick = { applyWrapFormat("*") }
+                            onClick = { toggleInlineStyle(toggleItalic = true) }
                         )
                         FormatChipButton(
                             icon = Icons.Filled.Title,
                             label = strings.formatHeading,
+                            active = isFocusedHeading,
                             testTag = "format_heading_btn",
-                            onClick = { applyLinePrefixFormat("# ") }
+                            onClick = { toggleHeadingOnFocusedBlock() }
                         )
                         FormatChipButton(
                             icon = Icons.AutoMirrored.Filled.FormatListBulleted,
                             label = strings.formatBullet,
+                            active = isFocusedBullet,
                             testTag = "format_bullet_btn",
-                            onClick = { applyLinePrefixFormat("• ") }
+                            onClick = { toggleBlockTypeAtFocusedBlock(EditorBlockType.BULLET) }
                         )
                     }
                 }
@@ -1451,8 +1938,8 @@ fun FullScreenCardEditor(
 
             AnimatedVisibility(
                 visible = activePanel == EditorToolbarPanel.COLOR,
-                enter = fadeIn() + slideInVertically { it / 2 },
-                exit = fadeOut() + slideOutVertically { it / 2 }
+                enter = fadeIn(tween(150, easing = SnappyEase)) + slideInVertically(tween(150, easing = SnappyEase)) { it / 3 },
+                exit = fadeOut(tween(120, easing = SnappyEase)) + slideOutVertically(tween(120, easing = SnappyEase)) { it / 3 }
             ) {
                 Surface(
                     modifier = Modifier
@@ -1460,7 +1947,7 @@ fun FullScreenCardEditor(
                         .testTag("editor_color_panel"),
                     shape = RoundedCornerShape(18.dp),
                     color = ObsidianSurfaceLow.copy(alpha = 0.94f),
-                    border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+                    border = BorderStroke(1.dp, GlassCardBorder)
                 ) {
                     Row(
                         modifier = Modifier
@@ -1480,7 +1967,7 @@ fun FullScreenCardEditor(
                                     .background(optionPalette.swatch)
                                     .border(
                                         width = if (selected) 2.2.dp else 1.dp,
-                                        color = if (selected) VioletPrimary else ObsidianOutlineVariant.copy(alpha = 0.70f),
+                                        color = if (selected) VioletPrimary else GlassCardBorder,
                                         shape = CircleShape
                                     )
                                     .clickable {
@@ -1504,25 +1991,25 @@ fun FullScreenCardEditor(
                 }
             }
 
-            // Google Keep-style Bottom Formatting & Action Toolbar
+            // Bottom WYSIWYG Formatting & Action Toolbar
             Surface(
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("keep_editor_bottom_toolbar"),
                 shape = RoundedCornerShape(999.dp),
                 color = ObsidianSurfaceLow.copy(alpha = 0.94f),
-                border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.65f)),
+                border = BorderStroke(1.dp, GlassCardBorder),
                 shadowElevation = 10.dp
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 8.dp, vertical = 6.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ToolbarIconButton(
@@ -1530,7 +2017,21 @@ fun FullScreenCardEditor(
                             contentDescription = strings.toolbarChecklist,
                             active = isFocusedChecklist,
                             testTag = "toolbar_checklist_btn",
-                            onClick = { toggleChecklistAtFocusedBlock() }
+                            onClick = { toggleBlockTypeAtFocusedBlock(EditorBlockType.CHECKLIST) }
+                        )
+                        ToolbarIconButton(
+                            icon = Icons.AutoMirrored.Filled.FormatListBulleted,
+                            contentDescription = strings.formatBullet,
+                            active = isFocusedBullet,
+                            testTag = "toolbar_bullet_btn",
+                            onClick = { toggleBlockTypeAtFocusedBlock(EditorBlockType.BULLET) }
+                        )
+                        ToolbarIconButton(
+                            icon = Icons.Filled.FormatBold,
+                            contentDescription = strings.formatBold,
+                            active = activeBoldInput,
+                            testTag = "toolbar_bold_btn",
+                            onClick = { toggleInlineStyle(toggleBold = true) }
                         )
                         ToolbarIconButton(
                             icon = Icons.Filled.TextFormat,
@@ -1561,7 +2062,7 @@ fun FullScreenCardEditor(
                     }
 
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         ToolbarIconButton(
@@ -1600,19 +2101,19 @@ private fun ToolbarIconButton(
         onClick = onClick,
         enabled = enabled,
         modifier = Modifier
-            .size(40.dp)
+            .size(38.dp)
             .alpha(if (enabled) 1f else 0.35f)
             .testTag(testTag),
         shape = CircleShape,
-        color = if (active) VioletPrimaryContainer.copy(alpha = 0.35f) else Color.Transparent,
-        border = if (active) BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.45f)) else null
+        color = if (active) VioletPrimaryContainer.copy(alpha = 0.25f) else Color.Transparent,
+        border = if (active) BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.55f)) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = if (active) VioletPrimary else ObsidianOnSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
         }
     }
@@ -1622,6 +2123,7 @@ private fun ToolbarIconButton(
 private fun FormatChipButton(
     icon: ImageVector,
     label: String,
+    active: Boolean,
     testTag: String,
     onClick: () -> Unit
 ) {
@@ -1629,8 +2131,11 @@ private fun FormatChipButton(
         onClick = onClick,
         modifier = Modifier.testTag(testTag),
         shape = RoundedCornerShape(999.dp),
-        color = ObsidianSurface.copy(alpha = 0.85f),
-        border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.55f))
+        color = if (active) VioletPrimaryContainer.copy(alpha = 0.28f) else GlassCardSurface,
+        border = BorderStroke(
+            1.dp,
+            if (active) VioletPrimary else GlassCardBorder
+        )
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
@@ -1646,7 +2151,7 @@ private fun FormatChipButton(
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelSmall,
-                color = ObsidianOnSurface
+                color = if (active) VioletPrimary else ObsidianOnSurface
             )
         }
     }

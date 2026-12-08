@@ -15,6 +15,7 @@ import com.example.data.LumaYearMonth
 import com.example.data.NoteCardColor
 import com.example.data.NoteLine
 import com.example.data.NoteLineCodec
+import com.example.data.RichTextCodec
 import com.example.data.ScheduleEntity
 import com.example.data.SettingsPreferences
 import com.example.export.ScheduleExporter
@@ -123,7 +124,7 @@ object OverallNotesFilterEngine {
                     card.linkUrl.lowercase().contains(q) ||
                     card.linkDomain.lowercase().contains(q) ||
                     card.linkTitle.lowercase().contains(q) ||
-                    card.parsedBodyLines().any { it.text.lowercase().contains(q) }
+                    card.parsedBodyLines().any { RichTextCodec.toPlainText(it.text).lowercase().contains(q) }
             }
             typeOk && colorOk && queryOk
         }
@@ -793,7 +794,8 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
         }
 
         val resolvedTitle = cleanTitle.ifEmpty {
-            cleanLines.firstOrNull()?.text ?: linkDomain.ifBlank { linkUrl }
+            cleanLines.firstOrNull()?.let { RichTextCodec.toPlainText(it.text) }
+                ?: linkDomain.ifBlank { linkUrl }
         }
         val resolvedLines = if (cleanTitle.isNotEmpty()) cleanLines else cleanLines.drop(1)
 
@@ -807,7 +809,9 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
                     LinkMetadataHelper.extractFirstUrl(
                         buildString {
                             append(resolvedTitle)
-                            resolvedLines.forEach { append('\n').append(it.text) }
+                            resolvedLines.forEach {
+                                append('\n').append(RichTextCodec.toPlainText(it.text))
+                            }
                         }
                     ).orEmpty()
                 }

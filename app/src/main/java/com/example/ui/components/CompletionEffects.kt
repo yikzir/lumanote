@@ -19,9 +19,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.example.ui.theme.PeachPriority
-import com.example.ui.theme.SuccessGreen
 import com.example.ui.theme.VioletPrimary
-import com.example.ui.theme.VioletPrimaryContainer
+import com.example.ui.theme.VioletSecondary
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.abs
@@ -127,11 +126,10 @@ fun CardConfettiOverlay(
         val rng = Random(triggerKey * 9973 + 17)
         val palette = listOf(
             VioletPrimary,
-            VioletPrimaryContainer,
+            VioletSecondary,
             PeachPriority,
-            SuccessGreen,
-            Color(0xFF7AA2F7),
-            Color(0xFFF472B6)
+            Color.White.copy(alpha = 0.90f),
+            Color(0xFFD6CCFF)
         )
         List(26) { idx ->
             ConfettiParticle(

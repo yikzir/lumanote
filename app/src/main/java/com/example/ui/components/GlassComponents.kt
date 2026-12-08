@@ -1,10 +1,9 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -64,99 +63,38 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.LumaStrings
 import com.example.ui.LumaTab
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.ObsidianBackground
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
 import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianSurfaceHighest
-import com.example.ui.theme.ObsidianSurfaceLow
-import com.example.ui.theme.ReminderAmberAccent
-import com.example.ui.theme.ReminderAmberGlow
-import com.example.ui.theme.ReminderRoseGlow
-import com.example.ui.theme.ScheduleBlueDeep
-import com.example.ui.theme.ScheduleBlueGlow
-import com.example.ui.theme.ScheduleCyanAccent
-import com.example.ui.theme.SettingsTealAccent
-import com.example.ui.theme.SettingsTealGlow
 import com.example.ui.theme.VioletOnPrimaryContainer
 import com.example.ui.theme.VioletPrimary
-import com.example.ui.theme.VioletPrimaryContainer
-import com.example.ui.theme.VioletSecondaryContainer
+
+val SnappyEase = CubicBezierEasing(0.2f, 0f, 0f, 1f)
 
 @Composable
 fun ObsidianVioletBackdrop(
-    activeTab: LumaTab = LumaTab.OVERALL,
     modifier: Modifier = Modifier
 ) {
-    val targetTopGlow = when (activeTab) {
-        LumaTab.OVERALL -> VioletPrimaryContainer
-        LumaTab.SCHEDULE -> ScheduleBlueGlow
-        LumaTab.PENGINGAT -> ReminderAmberGlow
-        LumaTab.SETELAN -> SettingsTealGlow
-    }
-    val targetSideGlow = when (activeTab) {
-        LumaTab.OVERALL -> VioletSecondaryContainer
-        LumaTab.SCHEDULE -> ScheduleBlueDeep
-        LumaTab.PENGINGAT -> ReminderRoseGlow
-        LumaTab.SETELAN -> VioletSecondaryContainer
-    }
-    val topGlow by animateColorAsState(
-        targetValue = targetTopGlow,
-        animationSpec = tween(360),
-        label = "topAmbientGlow"
-    )
-    val sideGlow by animateColorAsState(
-        targetValue = targetSideGlow,
-        animationSpec = tween(360),
-        label = "sideAmbientGlow"
-    )
-
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRect(color = ObsidianBackground)
 
-        // Top-left ambient section tint bloom
+        // Subtle unified top-left luminous violet aura on Deep Obsidian
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    topGlow.copy(alpha = 0.28f),
-                    topGlow.copy(alpha = 0.10f),
+                    VioletPrimary.copy(alpha = 0.085f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.14f, size.height * 0.05f),
-                radius = size.width * 0.74f
-            ),
-            radius = size.width * 0.74f,
-            center = Offset(size.width * 0.14f, size.height * 0.05f)
-        )
-
-        // Mid-right secondary ambient bloom
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    sideGlow.copy(alpha = 0.22f),
-                    sideGlow.copy(alpha = 0.07f),
-                    Color.Transparent
-                ),
-                center = Offset(size.width * 0.96f, size.height * 0.38f),
+                center = Offset(size.width * 0.16f, size.height * 0.04f),
                 radius = size.width * 0.72f
             ),
             radius = size.width * 0.72f,
-            center = Offset(size.width * 0.96f, size.height * 0.38f)
-        )
-
-        // Bottom-left subtle aura bloom
-        drawCircle(
-            brush = Brush.radialGradient(
-                colors = listOf(
-                    topGlow.copy(alpha = 0.14f),
-                    Color.Transparent
-                ),
-                center = Offset(size.width * 0.30f, size.height * 0.88f),
-                radius = size.width * 0.58f
-            ),
-            radius = size.width * 0.58f,
-            center = Offset(size.width * 0.30f, size.height * 0.88f)
+            center = Offset(size.width * 0.16f, size.height * 0.04f)
         )
     }
 }
@@ -164,37 +102,16 @@ fun ObsidianVioletBackdrop(
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    cornerRadius: Dp = 24.dp,
-    surfaceColor: Color = ObsidianSurfaceLow.copy(alpha = 0.72f),
-    borderColor: Color? = null,
+    cornerRadius: Dp = 20.dp,
+    surfaceColor: Color = GlassCardSurface,
+    borderColor: Color = GlassCardBorder,
     contentPadding: PaddingValues = PaddingValues(16.dp),
     content: @Composable ColumnScope.() -> Unit
 ) {
     val shape = RoundedCornerShape(cornerRadius)
-    val borderBrush = if (borderColor != null) {
-        Brush.verticalGradient(
-            colors = listOf(
-                borderColor.copy(alpha = 0.60f),
-                ObsidianOutlineVariant.copy(alpha = 0.50f)
-            )
-        )
-    } else {
-        Brush.verticalGradient(
-            colors = listOf(
-                VioletPrimary.copy(alpha = 0.20f),
-                ObsidianOutlineVariant.copy(alpha = 0.50f)
-            )
-        )
-    }
     Surface(
         modifier = modifier
-            .shadow(
-                elevation = 16.dp,
-                shape = shape,
-                ambientColor = Color.Black.copy(alpha = 0.55f),
-                spotColor = Color.Black.copy(alpha = 0.55f)
-            )
-            .border(width = 1.dp, brush = borderBrush, shape = shape),
+            .border(width = 1.dp, color = borderColor, shape = shape),
         shape = shape,
         color = surfaceColor,
         contentColor = ObsidianOnSurface
@@ -217,18 +134,18 @@ fun LiquidGlassSwitch(
 ) {
     val haptics = LocalHapticFeedback.current
     val trackColor by animateColorAsState(
-        targetValue = if (checked) VioletPrimaryContainer else ObsidianSurfaceHighest,
-        animationSpec = tween(150),
+        targetValue = if (checked) VioletPrimary else ObsidianSurfaceHighest,
+        animationSpec = tween(140, easing = SnappyEase),
         label = "switchTrack"
     )
     val thumbColor by animateColorAsState(
         targetValue = if (checked) VioletOnPrimaryContainer else ObsidianOnSurfaceVariant,
-        animationSpec = tween(150),
+        animationSpec = tween(140, easing = SnappyEase),
         label = "switchThumb"
     )
     val thumbOffset by animateDpAsState(
         targetValue = if (checked) 20.dp else 0.dp,
-        animationSpec = tween(150),
+        animationSpec = tween(140, easing = SnappyEase),
         label = "switchOffset"
     )
 
@@ -255,17 +172,7 @@ fun LiquidGlassSwitch(
                 .height(28.dp)
                 .clip(CircleShape)
                 .background(trackColor)
-                .then(
-                    if (!checked) {
-                        Modifier.border(1.dp, ObsidianOutlineVariant, CircleShape)
-                    } else {
-                        Modifier.border(
-                            1.dp,
-                            VioletOnPrimaryContainer.copy(alpha = 0.25f),
-                            CircleShape
-                        )
-                    }
-                )
+                .border(1.dp, GlassCardBorder, CircleShape)
                 .padding(4.dp)
         ) {
             Box(
@@ -289,18 +196,6 @@ fun FloatingGlassBottomDock(
 ) {
     val haptics = LocalHapticFeedback.current
     val dockShape = RoundedCornerShape(999.dp)
-    val activeAccent = when (activeTab) {
-        LumaTab.OVERALL -> VioletPrimary
-        LumaTab.SCHEDULE -> ScheduleCyanAccent
-        LumaTab.PENGINGAT -> ReminderAmberAccent
-        LumaTab.SETELAN -> SettingsTealAccent
-    }
-    val dockBorder = Brush.verticalGradient(
-        colors = listOf(
-            activeAccent.copy(alpha = 0.28f),
-            ObsidianOutlineVariant.copy(alpha = 0.60f)
-        )
-    )
 
     Box(
         modifier = modifier
@@ -314,14 +209,14 @@ fun FloatingGlassBottomDock(
                 .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .shadow(
-                    elevation = 24.dp,
+                    elevation = 20.dp,
                     shape = dockShape,
-                    ambientColor = Color.Black.copy(alpha = 0.72f),
-                    spotColor = Color.Black.copy(alpha = 0.72f)
+                    ambientColor = Color.Black.copy(alpha = 0.65f),
+                    spotColor = Color.Black.copy(alpha = 0.65f)
                 )
-                .border(1.dp, dockBorder, dockShape),
+                .border(1.dp, GlassCardBorder, dockShape),
             shape = dockShape,
-            color = ObsidianSurface.copy(alpha = 0.92f)
+            color = ObsidianSurface.copy(alpha = 0.94f)
         ) {
             Row(
                 modifier = Modifier
@@ -335,8 +230,6 @@ fun FloatingGlassBottomDock(
                     selectedIcon = Icons.Filled.StickyNote2,
                     unselectedIcon = Icons.Outlined.StickyNote2,
                     selected = activeTab == LumaTab.OVERALL,
-                    activeContainer = VioletPrimaryContainer,
-                    activeGlowColor = VioletPrimary,
                     testTag = "nav_tab_overall",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -349,8 +242,6 @@ fun FloatingGlassBottomDock(
                     selectedIcon = Icons.Filled.CalendarMonth,
                     unselectedIcon = Icons.Outlined.CalendarMonth,
                     selected = activeTab == LumaTab.SCHEDULE,
-                    activeContainer = ScheduleBlueGlow,
-                    activeGlowColor = ScheduleCyanAccent,
                     testTag = "nav_tab_schedule",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -363,8 +254,6 @@ fun FloatingGlassBottomDock(
                     selectedIcon = Icons.Filled.Bedtime,
                     unselectedIcon = Icons.Outlined.Bedtime,
                     selected = activeTab == LumaTab.PENGINGAT,
-                    activeContainer = ReminderAmberGlow,
-                    activeGlowColor = ReminderAmberAccent,
                     testTag = "nav_tab_pengingat",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -377,8 +266,6 @@ fun FloatingGlassBottomDock(
                     selectedIcon = Icons.Filled.Settings,
                     unselectedIcon = Icons.Outlined.Settings,
                     selected = activeTab == LumaTab.SETELAN,
-                    activeContainer = SettingsTealGlow,
-                    activeGlowColor = SettingsTealAccent,
                     testTag = "nav_tab_setelan",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -397,8 +284,6 @@ private fun DockTabItem(
     selectedIcon: ImageVector,
     unselectedIcon: ImageVector,
     selected: Boolean,
-    activeContainer: Color,
-    activeGlowColor: Color,
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
@@ -407,24 +292,19 @@ private fun DockTabItem(
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
-        targetValue = if (isPressed) 0.94f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        targetValue = if (isPressed) 0.95f else 1f,
+        animationSpec = tween(110, easing = SnappyEase),
         label = "dockPressScale"
     )
     val bgColor by animateColorAsState(
-        targetValue = if (selected) activeContainer.copy(alpha = 0.88f) else Color.Transparent,
-        animationSpec = tween(200),
+        targetValue = if (selected) VioletPrimary else Color.Transparent,
+        animationSpec = tween(160, easing = SnappyEase),
         label = "dockBg"
     )
     val contentColor by animateColorAsState(
         targetValue = if (selected) Color.White else ObsidianOnSurfaceVariant,
-        animationSpec = tween(200),
+        animationSpec = tween(160, easing = SnappyEase),
         label = "dockFg"
-    )
-    val indicatorWidth by animateDpAsState(
-        targetValue = if (selected) 18.dp else 0.dp,
-        animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium),
-        label = "dockDotWidth"
     )
 
     Box(
@@ -437,25 +317,7 @@ private fun DockTabItem(
             .testTag(testTag)
             .semantics { contentDescription = contentDesc }
             .clip(pillShape)
-            .then(
-                if (selected) {
-                    Modifier
-                        .shadow(
-                            elevation = 14.dp,
-                            shape = pillShape,
-                            ambientColor = activeGlowColor.copy(alpha = 0.55f),
-                            spotColor = activeGlowColor.copy(alpha = 0.55f)
-                        )
-                        .background(bgColor)
-                        .border(
-                            1.dp,
-                            activeGlowColor.copy(alpha = 0.42f),
-                            pillShape
-                        )
-                } else {
-                    Modifier.background(bgColor)
-                }
-            )
+            .background(bgColor)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -465,26 +327,12 @@ private fun DockTabItem(
             .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(3.dp)
-        ) {
-            Icon(
-                imageVector = if (selected) selectedIcon else unselectedIcon,
-                contentDescription = contentDesc,
-                tint = contentColor,
-                modifier = Modifier.size(22.dp)
-            )
-            if (indicatorWidth > 0.dp) {
-                Box(
-                    modifier = Modifier
-                        .width(indicatorWidth)
-                        .height(3.dp)
-                        .clip(CircleShape)
-                        .background(activeGlowColor)
-                )
-            }
-        }
+        Icon(
+            imageVector = if (selected) selectedIcon else unselectedIcon,
+            contentDescription = contentDesc,
+            tint = contentColor,
+            modifier = Modifier.size(22.dp)
+        )
     }
 }
 
@@ -501,7 +349,7 @@ fun GlassHeaderPill(
     val isPressed by interactionSource.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
         targetValue = if (isPressed) 0.97f else 1f,
-        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        animationSpec = tween(110, easing = SnappyEase),
         label = "pillPressScale"
     )
     Surface(
@@ -515,8 +363,8 @@ fun GlassHeaderPill(
             .testTag(testTag)
             .semantics { contentDescription = contentDescriptionText },
         shape = pillShape,
-        color = ObsidianSurfaceLow.copy(alpha = 0.78f),
-        border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+        color = GlassCardSurface,
+        border = BorderStroke(1.dp, GlassCardBorder)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),

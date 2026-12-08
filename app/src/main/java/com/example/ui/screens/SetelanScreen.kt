@@ -53,14 +53,13 @@ import com.example.ui.LumaUiState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.LiquidGlassSwitch
 import com.example.ui.components.LumaBrandIcon
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.LumaMonoTimeStyle
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
-import com.example.ui.theme.ObsidianOutlineVariant
-import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.SettingsTealAccent
-import com.example.ui.theme.SettingsTealGlow
 import com.example.ui.theme.VioletPrimary
+import com.example.ui.theme.VioletPrimaryContainer
 
 @Composable
 fun SetelanScreen(
@@ -92,7 +91,7 @@ fun SetelanScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Distinct Cool Teal Top Header with Settings Badge
+            // Structurally Distinct Settings Top Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -106,14 +105,14 @@ fun SetelanScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(SettingsTealGlow.copy(alpha = 0.25f))
-                            .border(1.dp, SettingsTealAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                            .background(VioletPrimaryContainer.copy(alpha = 0.22f))
+                            .border(1.dp, VioletPrimary.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Tune,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -121,7 +120,7 @@ fun SetelanScreen(
                         Text(
                             text = "${strings.settingsBrand} · ${strings.settingsSubtitle}",
                             style = MaterialTheme.typography.labelSmall,
-                            color = SettingsTealAccent
+                            color = VioletPrimary
                         )
                         Text(
                             text = strings.settingsTitle,
@@ -139,7 +138,7 @@ fun SetelanScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                borderColor = SettingsTealAccent.copy(alpha = 0.24f),
+                borderColor = GlassCardBorder,
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -150,7 +149,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Language,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -193,7 +192,7 @@ fun SetelanScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                borderColor = SettingsTealAccent.copy(alpha = 0.24f),
+                borderColor = GlassCardBorder,
                 contentPadding = PaddingValues(0.dp)
             ) {
                 // Display Name Row
@@ -214,7 +213,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Person,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -231,7 +230,7 @@ fun SetelanScreen(
                         Text(
                             text = state.settings.userName.ifBlank { strings.profileNameEmpty },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (state.settings.userName.isNotBlank()) SettingsTealAccent else ObsidianOnSurfaceVariant
+                            color = if (state.settings.userName.isNotBlank()) VioletPrimary else ObsidianOnSurfaceVariant
                         )
                         Icon(
                             imageVector = Icons.Filled.ChevronRight,
@@ -244,7 +243,7 @@ fun SetelanScreen(
 
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = ObsidianOutlineVariant.copy(alpha = 0.30f)
+                    color = GlassCardBorder
                 )
 
                 // Link to Night Reminder
@@ -265,7 +264,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Notifications,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -299,7 +298,7 @@ fun SetelanScreen(
 
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = ObsidianOutlineVariant.copy(alpha = 0.30f)
+                    color = GlassCardBorder
                 )
 
                 // Google Calendar Sync Toggle
@@ -318,7 +317,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.CalendarMonth,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -338,7 +337,7 @@ fun SetelanScreen(
 
                 HorizontalDivider(
                     thickness = 0.5.dp,
-                    color = ObsidianOutlineVariant.copy(alpha = 0.30f)
+                    color = GlassCardBorder
                 )
 
                 // Sound & Haptic Toggle
@@ -357,7 +356,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.VolumeUp,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -380,7 +379,7 @@ fun SetelanScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                borderColor = SettingsTealAccent.copy(alpha = 0.24f),
+                borderColor = GlassCardBorder,
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -391,7 +390,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Schedule,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -413,7 +412,7 @@ fun SetelanScreen(
 
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = ObsidianOutlineVariant.copy(alpha = 0.30f)
+                        color = GlassCardBorder
                     )
 
                     Row(
@@ -423,7 +422,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.IosShare,
                             contentDescription = null,
-                            tint = SettingsTealAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -449,11 +448,11 @@ fun SetelanScreen(
                                     .weight(1f)
                                     .testTag("export_format_pill_${format.extension}"),
                                 shape = shape,
-                                color = if (selected) SettingsTealGlow else ObsidianSurface.copy(alpha = 0.82f),
+                                color = if (selected) VioletPrimaryContainer else GlassCardSurface,
                                 border = if (selected) {
-                                    BorderStroke(1.dp, SettingsTealAccent.copy(alpha = 0.45f))
+                                    BorderStroke(1.dp, VioletPrimary)
                                 } else {
-                                    BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+                                    BorderStroke(1.dp, GlassCardBorder)
                                 },
                                 shadowElevation = if (selected) 8.dp else 0.dp
                             ) {
@@ -514,11 +513,11 @@ private fun LanguagePillButton(
         onClick = onClick,
         modifier = modifier.testTag(testTag),
         shape = shape,
-        color = if (selected) SettingsTealGlow else ObsidianSurface.copy(alpha = 0.82f),
+        color = if (selected) VioletPrimaryContainer else GlassCardSurface,
         border = if (selected) {
-            BorderStroke(1.dp, SettingsTealAccent.copy(alpha = 0.45f))
+            BorderStroke(1.dp, VioletPrimary)
         } else {
-            BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+            BorderStroke(1.dp, GlassCardBorder)
         },
         shadowElevation = if (selected) 8.dp else 0.dp
     ) {

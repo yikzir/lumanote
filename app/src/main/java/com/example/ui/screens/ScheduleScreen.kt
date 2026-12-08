@@ -2,9 +2,8 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -29,11 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -86,16 +85,15 @@ import com.example.ui.LumaStrings
 import com.example.ui.LumaUiState
 import com.example.ui.ScheduleFilter
 import com.example.ui.components.GlassCard
+import com.example.ui.components.SnappyEase
 import com.example.ui.theme.ErrorRed
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.LumaMonoTimeStyle
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
-import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.ObsidianSurfaceLow
 import com.example.ui.theme.PeachPriority
-import com.example.ui.theme.ScheduleBlueGlow
-import com.example.ui.theme.ScheduleCyanAccent
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletPrimaryContainer
 
@@ -137,7 +135,7 @@ fun ScheduleScreen(
         onClearSelection()
     }
 
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLazyStaggeredGridState()
     var orderedCards by remember { mutableStateOf(state.filteredSchedules) }
     var draggingCardId by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
@@ -273,8 +271,8 @@ fun ScheduleScreen(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(2),
             state = gridState,
             modifier = Modifier
                 .widthIn(max = 540.dp)
@@ -283,11 +281,11 @@ fun ScheduleScreen(
                 .navigationBarsPadding()
                 .testTag("schedule_grid_container"),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalItemSpacing = 12.dp,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Distinct Cool Cyan Header for Timeline & Calendar
-            item(key = "schedule_header", span = { GridItemSpan(2) }) {
+            // Structurally Distinct Timeline & Calendar Header
+            item(key = "schedule_header", span = StaggeredGridItemSpan.FullLine) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -304,14 +302,14 @@ fun ScheduleScreen(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(14.dp))
-                                .background(ScheduleBlueGlow.copy(alpha = 0.25f))
-                                .border(1.dp, ScheduleCyanAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                                .background(VioletPrimaryContainer.copy(alpha = 0.22f))
+                                .border(1.dp, VioletPrimary.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
                                 imageVector = Icons.Filled.CalendarMonth,
                                 contentDescription = stringResource(R.string.cd_calendar_month),
-                                tint = ScheduleCyanAccent,
+                                tint = VioletPrimary,
                                 modifier = Modifier.size(22.dp)
                             )
                         }
@@ -320,7 +318,7 @@ fun ScheduleScreen(
                             Text(
                                 text = strings.scheduleSectionSubtitle,
                                 style = MaterialTheme.typography.labelSmall,
-                                color = ScheduleCyanAccent,
+                                color = VioletPrimary,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -365,8 +363,8 @@ fun ScheduleScreen(
                                     .size(36.dp)
                                     .testTag("share_menu_button"),
                                 shape = CircleShape,
-                                color = ObsidianSurfaceLow.copy(alpha = 0.78f),
-                                border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+                                color = GlassCardSurface,
+                                border = BorderStroke(1.dp, GlassCardBorder)
                             ) {
                                 Box(contentAlignment = Alignment.Center) {
                                     Icon(
@@ -383,7 +381,7 @@ fun ScheduleScreen(
                                 onDismissRequest = { overflowExpanded = false },
                                 containerColor = ObsidianSurface.copy(alpha = 0.96f),
                                 shape = RoundedCornerShape(20.dp),
-                                border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.70f))
+                                border = BorderStroke(1.dp, GlassCardBorder)
                             ) {
                                 Text(
                                     text = strings.shareAs,
@@ -438,7 +436,7 @@ fun ScheduleScreen(
 
                                 HorizontalDivider(
                                     thickness = 0.5.dp,
-                                    color = ObsidianOutlineVariant.copy(alpha = 0.45f),
+                                    color = GlassCardBorder,
                                     modifier = Modifier.padding(vertical = 4.dp)
                                 )
 
@@ -474,11 +472,11 @@ fun ScheduleScreen(
             }
 
             // Unified Calendar Glass Card
-            item(key = "schedule_calendar_card", span = { GridItemSpan(2) }) {
+            item(key = "schedule_calendar_card", span = StaggeredGridItemSpan.FullLine) {
                 GlassCard(
                     modifier = Modifier.fillMaxWidth(),
                     cornerRadius = 24.dp,
-                    borderColor = ScheduleCyanAccent.copy(alpha = 0.30f),
+                    borderColor = GlassCardBorder,
                     contentPadding = PaddingValues(14.dp)
                 ) {
                     Row(
@@ -500,7 +498,7 @@ fun ScheduleScreen(
 
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = ObsidianOutlineVariant.copy(alpha = 0.30f)
+                        color = GlassCardBorder
                     )
 
                     Spacer(modifier = Modifier.height(6.dp))
@@ -545,7 +543,7 @@ fun ScheduleScreen(
                     Spacer(modifier = Modifier.height(8.dp))
                     HorizontalDivider(
                         thickness = 0.5.dp,
-                        color = ObsidianOutlineVariant.copy(alpha = 0.30f)
+                        color = GlassCardBorder
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
@@ -557,7 +555,7 @@ fun ScheduleScreen(
                         Text(
                             text = strings.formatShortDate(state.selectedDate, state.settings.language),
                             style = MaterialTheme.typography.titleMedium,
-                            color = ScheduleCyanAccent,
+                            color = VioletPrimary,
                             modifier = Modifier.testTag("selected_date_agenda_title")
                         )
 
@@ -573,7 +571,7 @@ fun ScheduleScreen(
                                     modifier = Modifier
                                         .size(7.dp)
                                         .clip(CircleShape)
-                                        .background(ScheduleCyanAccent)
+                                        .background(VioletPrimary)
                                 )
                                 Text(
                                     text = strings.legendNotes,
@@ -603,12 +601,12 @@ fun ScheduleScreen(
             }
 
             // Direct Full-Screen Add Schedule Bar
-            item(key = "schedule_create_cta", span = { GridItemSpan(2) }) {
+            item(key = "schedule_create_cta", span = StaggeredGridItemSpan.FullLine) {
                 val createInteraction = remember { MutableInteractionSource() }
                 val isCreatePressed by createInteraction.collectIsPressedAsState()
                 val createScale by animateFloatAsState(
                     targetValue = if (isCreatePressed) 0.97f else 1f,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    animationSpec = tween(durationMillis = 100, easing = SnappyEase),
                     label = "createSchedulePressScale"
                 )
                 GlassCard(
@@ -627,7 +625,7 @@ fun ScheduleScreen(
                             onCreateNewSchedule()
                         },
                     cornerRadius = 999.dp,
-                    borderColor = ScheduleCyanAccent.copy(alpha = 0.45f),
+                    borderColor = VioletPrimary.copy(alpha = 0.45f),
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                 ) {
                     Row(
@@ -643,7 +641,7 @@ fun ScheduleScreen(
                             Icon(
                                 imageVector = Icons.Filled.CalendarMonth,
                                 contentDescription = null,
-                                tint = ScheduleCyanAccent,
+                                tint = VioletPrimary,
                                 modifier = Modifier.size(20.dp)
                             )
                             Text(
@@ -659,7 +657,7 @@ fun ScheduleScreen(
                             modifier = Modifier
                                 .size(32.dp)
                                 .clip(CircleShape)
-                                .background(ScheduleBlueGlow),
+                                .background(VioletPrimaryContainer),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
@@ -674,7 +672,7 @@ fun ScheduleScreen(
             }
 
             // Filter Chips + Priority Summary
-            item(key = "schedule_filters", span = { GridItemSpan(2) }) {
+            item(key = "schedule_filters", span = StaggeredGridItemSpan.FullLine) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -717,13 +715,13 @@ fun ScheduleScreen(
 
             // Toast Feedback Pill
             if (state.feedbackToast != null) {
-                item(key = "schedule_toast", span = { GridItemSpan(2) }) {
+                item(key = "schedule_toast", span = StaggeredGridItemSpan.FullLine) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
                             .testTag("share_toast_pill"),
                         shape = RoundedCornerShape(999.dp),
-                        color = ScheduleBlueGlow,
+                        color = VioletPrimaryContainer,
                         shadowElevation = 10.dp
                     ) {
                         Row(
@@ -748,9 +746,9 @@ fun ScheduleScreen(
                 }
             }
 
-            // Grid Cards for Selected Date
+            // Masonry Cards for Selected Date
             if (orderedCards.isEmpty()) {
-                item(key = "schedule_empty", span = { GridItemSpan(2) }) {
+                item(key = "schedule_empty", span = StaggeredGridItemSpan.FullLine) {
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = 24.dp,
@@ -765,11 +763,11 @@ fun ScheduleScreen(
                 }
             } else {
                 if (pinnedCards.isNotEmpty()) {
-                    item(key = "pinned_header", span = { GridItemSpan(2) }) {
+                    item(key = "pinned_header", span = StaggeredGridItemSpan.FullLine) {
                         Text(
                             text = strings.pinnedSectionLabel.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
-                            color = ScheduleCyanAccent,
+                            color = VioletPrimary,
                             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
                         )
                     }
@@ -825,7 +823,7 @@ fun ScheduleScreen(
                     }
 
                     if (unpinnedCards.isNotEmpty()) {
-                        item(key = "others_header", span = { GridItemSpan(2) }) {
+                        item(key = "others_header", span = StaggeredGridItemSpan.FullLine) {
                             Text(
                                 text = strings.othersSectionLabel.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
@@ -892,8 +890,8 @@ fun ScheduleScreen(
         // Top Contextual Multi-Select Action Bar Overlay
         AnimatedVisibility(
             visible = isSelectionMode,
-            enter = fadeIn() + slideInVertically { -it / 2 },
-            exit = fadeOut() + slideOutVertically { -it / 2 },
+            enter = fadeIn(tween(150, easing = SnappyEase)) + slideInVertically(tween(150, easing = SnappyEase)) { -it / 2 },
+            exit = fadeOut(tween(120, easing = SnappyEase)) + slideOutVertically(tween(120, easing = SnappyEase)) { -it / 2 },
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 540.dp)
@@ -927,8 +925,8 @@ private fun ScheduleMonthNavButton(
             .size(36.dp)
             .testTag(testTag),
         shape = CircleShape,
-        color = ObsidianSurfaceLow.copy(alpha = 0.78f),
-        border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+        color = GlassCardSurface,
+        border = BorderStroke(1.dp, GlassCardBorder)
     ) {
         Box(contentAlignment = Alignment.Center) {
             Icon(
@@ -958,14 +956,14 @@ private fun ScheduleDayCell(
                 if (selected) {
                     Modifier
                         .shadow(
-                            elevation = 10.dp,
+                            elevation = 8.dp,
                             shape = cellShape,
-                            ambientColor = ScheduleBlueGlow.copy(alpha = 0.60f),
-                            spotColor = ScheduleBlueGlow.copy(alpha = 0.60f)
+                            ambientColor = VioletPrimaryContainer.copy(alpha = 0.50f),
+                            spotColor = VioletPrimaryContainer.copy(alpha = 0.50f)
                         )
                         .clip(cellShape)
-                        .background(ScheduleBlueGlow)
-                        .border(1.dp, ScheduleCyanAccent.copy(alpha = 0.55f), cellShape)
+                        .background(VioletPrimaryContainer)
+                        .border(1.dp, Color.White.copy(alpha = 0.25f), cellShape)
                 } else {
                     Modifier.clip(cellShape)
                 }
@@ -1001,7 +999,7 @@ private fun ScheduleDayCell(
                             modifier = Modifier
                                 .size(5.dp)
                                 .clip(CircleShape)
-                                .background(if (selected) Color.White else ScheduleCyanAccent)
+                                .background(if (selected) Color.White else VioletPrimary)
                         )
                     }
                 }
@@ -1023,11 +1021,11 @@ private fun ScheduleFilterChipButton(
         onClick = onClick,
         modifier = Modifier.testTag(testTag),
         shape = shape,
-        color = if (selected) ScheduleBlueGlow else ObsidianSurfaceLow.copy(alpha = 0.72f),
+        color = if (selected) VioletPrimaryContainer else GlassCardSurface,
         border = if (selected) {
-            BorderStroke(1.dp, ScheduleCyanAccent.copy(alpha = 0.50f))
+            BorderStroke(1.dp, VioletPrimary)
         } else {
-            BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+            BorderStroke(1.dp, GlassCardBorder)
         },
         shadowElevation = if (selected) 8.dp else 0.dp
     ) {

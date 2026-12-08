@@ -21,7 +21,8 @@ enum class NoteCardColor {
 data class NoteLine(
     val text: String,
     val isDone: Boolean = false,
-    val isChecklist: Boolean = true
+    val isChecklist: Boolean = true,
+    val isBullet: Boolean = false
 )
 
 object NoteLineCodec {
@@ -31,6 +32,7 @@ object NoteLineCodec {
             .filter { it.text.isNotBlank() }
             .joinToString("\n") { line ->
                 val flag = when {
+                    line.isBullet -> "B"
                     !line.isChecklist -> "T"
                     line.isDone -> "1"
                     else -> "0"
@@ -54,9 +56,10 @@ object NoteLineCodec {
                 null
             } else {
                 when (prefix) {
-                    'T' -> NoteLine(text = text, isDone = false, isChecklist = false)
-                    '1' -> NoteLine(text = text, isDone = true, isChecklist = true)
-                    else -> NoteLine(text = text, isDone = false, isChecklist = true)
+                    'B' -> NoteLine(text = text, isDone = false, isChecklist = false, isBullet = true)
+                    'T' -> NoteLine(text = text, isDone = false, isChecklist = false, isBullet = false)
+                    '1' -> NoteLine(text = text, isDone = true, isChecklist = true, isBullet = false)
+                    else -> NoteLine(text = text, isDone = false, isChecklist = true, isBullet = false)
                 }
             }
         }

@@ -6,6 +6,7 @@ import androidx.core.content.FileProvider
 import com.example.data.AppLanguage
 import com.example.data.EntryType
 import com.example.data.ExportFormat
+import com.example.data.RichTextCodec
 import com.example.data.ScheduleEntity
 import org.json.JSONArray
 import org.json.JSONObject
@@ -36,12 +37,19 @@ object ScheduleExporter {
                         }
                         appendLine("$check $typePrefix$star${item.title}")
                         item.parsedBodyLines().forEach { line ->
-                            if (line.isChecklist) {
-                                val lineCheck = if (line.isDone) "[x]" else "[ ]"
-                                appendLine("    $lineCheck ${line.text}")
-                            } else {
-                                line.text.lines().forEach { textLine ->
-                                    appendLine("    $textLine")
+                            val clean = RichTextCodec.toPlainText(line.text)
+                            when {
+                                line.isChecklist -> {
+                                    val lineCheck = if (line.isDone) "[x]" else "[ ]"
+                                    appendLine("    $lineCheck $clean")
+                                }
+                                line.isBullet -> {
+                                    appendLine("    • $clean")
+                                }
+                                else -> {
+                                    clean.lines().forEach { textLine ->
+                                        appendLine("    $textLine")
+                                    }
                                 }
                             }
                         }
@@ -68,12 +76,19 @@ object ScheduleExporter {
                         val check = if (item.isDone) "[x]" else "[ ]"
                         appendLine("- $check $badge$star**${item.title}**")
                         item.parsedBodyLines().forEach { line ->
-                            if (line.isChecklist) {
-                                val lineCheck = if (line.isDone) "[x]" else "[ ]"
-                                appendLine("  - $lineCheck ${line.text}")
-                            } else {
-                                line.text.lines().forEach { textLine ->
-                                    appendLine("  $textLine")
+                            val mdText = RichTextCodec.toMarkdown(line.text)
+                            when {
+                                line.isChecklist -> {
+                                    val lineCheck = if (line.isDone) "[x]" else "[ ]"
+                                    appendLine("  - $lineCheck $mdText")
+                                }
+                                line.isBullet -> {
+                                    appendLine("  - $mdText")
+                                }
+                                else -> {
+                                    mdText.lines().forEach { textLine ->
+                                        appendLine("  $textLine")
+                                    }
                                 }
                             }
                         }
@@ -94,8 +109,9 @@ object ScheduleExporter {
                         item.parsedBodyLines().forEach { line ->
                             linesArr.put(
                                 JSONObject().apply {
-                                    put("text", line.text)
+                                    put("text", RichTextCodec.toPlainText(line.text))
                                     put("checklist", line.isChecklist)
+                                    put("bullet", line.isBullet)
                                     put("done", line.isDone)
                                 }
                             )
@@ -122,7 +138,7 @@ object ScheduleExporter {
                 appendLine("date,type,time,title,points,priority,done")
                 items.forEach { item ->
                     val escapedTitle = "\"" + item.title.replace("\"", "\"\"") + "\""
-                    val pointsJoined = item.parsedBodyLines().joinToString(" | ") { it.text }
+                    val pointsJoined = item.parsedBodyLines().joinToString(" | ") { RichTextCodec.toPlainText(it.text) }
                     val escapedPoints = "\"" + pointsJoined.replace("\"", "\"\"") + "\""
                     appendLine(
                         "${item.dateIso},${item.parsedEntryType().name},${item.timeText},$escapedTitle,$escapedPoints,${item.isPriority},${item.isDone}"

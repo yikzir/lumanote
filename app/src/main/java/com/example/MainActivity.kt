@@ -13,10 +13,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -36,10 +33,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -49,6 +44,7 @@ import com.example.ui.LumaTab
 import com.example.ui.LumaViewModel
 import com.example.ui.components.FloatingGlassBottomDock
 import com.example.ui.components.ObsidianVioletBackdrop
+import com.example.ui.components.SnappyEase
 import com.example.ui.screens.FullScreenCardEditor
 import com.example.ui.screens.MoveToScheduleDialog
 import com.example.ui.screens.NamePromptDialog
@@ -129,49 +125,35 @@ fun LumaNoteApp(
     }
 
     val scrimAlpha by animateFloatAsState(
-        targetValue = if (isEditorVisible) 0.56f else 0f,
-        animationSpec = tween(durationMillis = 240, easing = FastOutSlowInEasing),
+        targetValue = if (isEditorVisible) 0.52f else 0f,
+        animationSpec = tween(durationMillis = 160, easing = SnappyEase),
         label = "editorScrimAlpha"
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
-        val mainContentModifier = if (isEditorVisible && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            Modifier
-                .fillMaxSize()
-                .blur(12.dp)
-        } else {
-            Modifier.fillMaxSize()
-        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            ObsidianVioletBackdrop()
 
-        Box(modifier = mainContentModifier) {
-            ObsidianVioletBackdrop(activeTab = state.activeTab)
-
-            // Directional Spatial Slide + Micro-Scale Tab Transition
+            // Zero-Wait GPU Spatial Slide + Opacity Tab Transition (170ms SnappyEase)
             AnimatedContent(
                 targetState = state.activeTab,
                 transitionSpec = {
                     val forward = targetState.ordinal > initialState.ordinal
                     val enterTransition = slideInHorizontally(
-                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = 170, easing = SnappyEase),
                         initialOffsetX = { fullWidth ->
-                            val offset = (fullWidth * 0.14f).toInt()
+                            val offset = (fullWidth * 0.08f).toInt()
                             if (forward) offset else -offset
                         }
-                    ) + scaleIn(
-                        initialScale = 0.98f,
-                        animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)
-                    ) + fadeIn(animationSpec = tween(durationMillis = 220))
+                    ) + fadeIn(animationSpec = tween(durationMillis = 160, easing = SnappyEase))
 
                     val exitTransition = slideOutHorizontally(
-                        animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing),
+                        animationSpec = tween(durationMillis = 140, easing = SnappyEase),
                         targetOffsetX = { fullWidth ->
-                            val offset = (fullWidth * 0.10f).toInt()
+                            val offset = (fullWidth * 0.06f).toInt()
                             if (forward) -offset else offset
                         }
-                    ) + scaleOut(
-                        targetScale = 0.98f,
-                        animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing)
-                    ) + fadeOut(animationSpec = tween(durationMillis = 170))
+                    ) + fadeOut(animationSpec = tween(durationMillis = 130, easing = SnappyEase))
 
                     enterTransition togetherWith exitTransition
                 },
@@ -275,17 +257,17 @@ fun LumaNoteApp(
             )
         }
 
-        // Container-Morph / Shared-Axis Zoom Overlay for Full-Screen Note Creation & Edit
+        // Instant Hardware-Accelerated Scale + Fade Overlay for Full-Screen Note Editor
         AnimatedVisibility(
             visible = isEditorVisible,
             enter = scaleIn(
-                initialScale = 0.94f,
-                animationSpec = spring(dampingRatio = 0.82f, stiffness = 420f)
-            ) + fadeIn(animationSpec = tween(durationMillis = 260, easing = FastOutSlowInEasing)),
+                initialScale = 0.96f,
+                animationSpec = tween(durationMillis = 170, easing = SnappyEase)
+            ) + fadeIn(animationSpec = tween(durationMillis = 160, easing = SnappyEase)),
             exit = scaleOut(
-                targetScale = 0.94f,
-                animationSpec = tween(durationMillis = 210, easing = FastOutSlowInEasing)
-            ) + fadeOut(animationSpec = tween(durationMillis = 200))
+                targetScale = 0.96f,
+                animationSpec = tween(durationMillis = 140, easing = SnappyEase)
+            ) + fadeOut(animationSpec = tween(durationMillis = 130, easing = SnappyEase))
         ) {
             lastEditingCard?.let { card ->
                 FullScreenCardEditor(

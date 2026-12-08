@@ -2,9 +2,8 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -29,11 +28,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.itemsIndexed
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.staggeredgrid.LazyVerticalStaggeredGrid
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridCells
+import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
+import androidx.compose.foundation.lazy.staggeredgrid.itemsIndexed
+import androidx.compose.foundation.lazy.staggeredgrid.rememberLazyStaggeredGridState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -88,11 +87,12 @@ import com.example.ui.OverallFilterType
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassHeaderPill
 import com.example.ui.components.LumaBrandIcon
+import com.example.ui.components.SnappyEase
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.LumaMonoTimeStyle
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
-import com.example.ui.theme.ObsidianOutlineVariant
-import com.example.ui.theme.ObsidianSurfaceLow
 import com.example.ui.theme.VioletOnPrimaryContainer
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletPrimaryContainer
@@ -137,7 +137,7 @@ fun OverallNotesScreen(
         Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
     }
 
-    val gridState = rememberLazyGridState()
+    val gridState = rememberLazyStaggeredGridState()
     var orderedCards by remember { mutableStateOf(state.filteredOverallNotes) }
     var draggingCardId by remember { mutableStateOf<Long?>(null) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
@@ -257,8 +257,8 @@ fun OverallNotesScreen(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter
     ) {
-        LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
+        LazyVerticalStaggeredGrid(
+            columns = StaggeredGridCells.Fixed(2),
             state = gridState,
             modifier = Modifier
                 .widthIn(max = 540.dp)
@@ -267,11 +267,11 @@ fun OverallNotesScreen(
                 .navigationBarsPadding()
                 .testTag("overall_notes_grid"),
             contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalItemSpacing = 12.dp,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Top Greeting + Overall Notes Header (merged directly at top of Home)
-            item(key = "overall_header", span = { GridItemSpan(2) }) {
+            item(key = "overall_header", span = StaggeredGridItemSpan.FullLine) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -335,19 +335,19 @@ fun OverallNotesScreen(
             }
 
             // Sleek Minimal Quick Search Bar
-            item(key = "overall_search", span = { GridItemSpan(2) }) {
+            item(key = "overall_search", span = StaggeredGridItemSpan.FullLine) {
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("overall_search_container"),
                     shape = RoundedCornerShape(999.dp),
-                    color = ObsidianSurfaceLow.copy(alpha = 0.80f),
+                    color = GlassCardSurface,
                     border = BorderStroke(
                         1.dp,
                         if (state.overallSearchQuery.isNotBlank()) {
-                            VioletPrimary.copy(alpha = 0.55f)
+                            VioletPrimary.copy(alpha = 0.65f)
                         } else {
-                            ObsidianOutlineVariant.copy(alpha = 0.55f)
+                            GlassCardBorder
                         }
                     )
                 ) {
@@ -405,7 +405,7 @@ fun OverallNotesScreen(
             }
 
             // Horizontally Scrollable Smart Filter Chips
-            item(key = "overall_filters", span = { GridItemSpan(2) }) {
+            item(key = "overall_filters", span = StaggeredGridItemSpan.FullLine) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -484,7 +484,7 @@ fun OverallNotesScreen(
                                     .background(palette.swatch)
                                     .border(
                                         width = if (selected) 2.2.dp else 1.dp,
-                                        color = if (selected) VioletPrimary else ObsidianOutlineVariant.copy(alpha = 0.70f),
+                                        color = if (selected) VioletPrimary else GlassCardBorder,
                                         shape = CircleShape
                                     )
                                     .clickable {
@@ -509,12 +509,12 @@ fun OverallNotesScreen(
             }
 
             // Direct Full-Screen Create Note Bar (eliminates cramped half-dropdown friction)
-            item(key = "overall_create_cta", span = { GridItemSpan(2) }) {
+            item(key = "overall_create_cta", span = StaggeredGridItemSpan.FullLine) {
                 val createInteraction = remember { MutableInteractionSource() }
                 val isCreatePressed by createInteraction.collectIsPressedAsState()
                 val createScale by animateFloatAsState(
                     targetValue = if (isCreatePressed) 0.97f else 1f,
-                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    animationSpec = tween(durationMillis = 100, easing = SnappyEase),
                     label = "createNotePressScale"
                 )
                 GlassCard(
@@ -579,7 +579,7 @@ fun OverallNotesScreen(
 
             // Toast Feedback Pill
             if (state.feedbackToast != null) {
-                item(key = "overall_toast", span = { GridItemSpan(2) }) {
+                item(key = "overall_toast", span = StaggeredGridItemSpan.FullLine) {
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -610,9 +610,9 @@ fun OverallNotesScreen(
                 }
             }
 
-            // Empty or Grid Content
+            // Empty or Masonry Grid Content
             if (orderedCards.isEmpty()) {
-                item(key = "overall_empty", span = { GridItemSpan(2) }) {
+                item(key = "overall_empty", span = StaggeredGridItemSpan.FullLine) {
                     GlassCard(
                         modifier = Modifier.fillMaxWidth(),
                         cornerRadius = 24.dp,
@@ -630,7 +630,7 @@ fun OverallNotesScreen(
                 }
             } else {
                 if (pinnedCards.isNotEmpty()) {
-                    item(key = "overall_pinned_header", span = { GridItemSpan(2) }) {
+                    item(key = "overall_pinned_header", span = StaggeredGridItemSpan.FullLine) {
                         Text(
                             text = strings.pinnedSectionLabel.uppercase(),
                             style = MaterialTheme.typography.labelSmall,
@@ -697,7 +697,7 @@ fun OverallNotesScreen(
                     }
 
                     if (unpinnedCards.isNotEmpty()) {
-                        item(key = "overall_others_header", span = { GridItemSpan(2) }) {
+                        item(key = "overall_others_header", span = StaggeredGridItemSpan.FullLine) {
                             Text(
                                 text = strings.othersSectionLabel.uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
@@ -771,8 +771,8 @@ fun OverallNotesScreen(
         // Top Contextual Multi-Select Action Bar Overlay
         AnimatedVisibility(
             visible = isSelectionMode,
-            enter = fadeIn() + slideInVertically { -it / 2 },
-            exit = fadeOut() + slideOutVertically { -it / 2 },
+            enter = fadeIn(tween(150, easing = SnappyEase)) + slideInVertically(tween(150, easing = SnappyEase)) { -it / 2 },
+            exit = fadeOut(tween(120, easing = SnappyEase)) + slideOutVertically(tween(120, easing = SnappyEase)) { -it / 2 },
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .widthIn(max = 540.dp)
@@ -806,11 +806,11 @@ private fun OverallFilterChip(
         onClick = onClick,
         modifier = Modifier.testTag(testTag),
         shape = shape,
-        color = if (selected) VioletPrimaryContainer else ObsidianSurfaceLow.copy(alpha = 0.72f),
+        color = if (selected) VioletPrimaryContainer else GlassCardSurface,
         border = if (selected) {
-            BorderStroke(1.dp, VioletOnPrimaryContainer.copy(alpha = 0.28f))
+            BorderStroke(1.dp, VioletPrimary)
         } else {
-            BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+            BorderStroke(1.dp, GlassCardBorder)
         },
         shadowElevation = if (selected) 8.dp else 0.dp
     ) {

@@ -303,5 +303,81 @@ class ExampleUnitTest {
         }
         assertTrue(toggledLines.first().isDone)
     }
+
+    @Test
+    fun richTextCodecRendersAndUpgradesWithoutLiteralAsterisks() {
+        // Legacy markdown **bold** and *italic* upgrade cleanly without showing asterisks
+        val legacyDoc = com.example.data.RichTextCodec.decode("Review **important** and *urgent* notes")
+        assertEquals("Review important and urgent notes", legacyDoc.plainText)
+        assertFalse(legacyDoc.plainText.contains("*"))
+        assertEquals(2, legacyDoc.spans.size)
+        assertTrue(legacyDoc.spans[0].bold)
+        assertTrue(legacyDoc.spans[1].italic)
+
+        // Round-trip HTML encode -> decode preserves spans cleanly
+        val encoded = com.example.data.RichTextCodec.encode(legacyDoc)
+        assertEquals("Review <b>important</b> and <i>urgent</i> notes", encoded)
+        val roundTripped = com.example.data.RichTextCodec.decode(encoded)
+        assertEquals(legacyDoc.plainText, roundTripped.plainText)
+        assertEquals(legacyDoc.spans, roundTripped.spans)
+
+        // Toggling bold on a range and typing with active bold reconciles spans seamlessly
+        val toggledSpans = com.example.data.RichTextCodec.toggleSpan(
+            textLength = 11,
+            rangeStart = 0,
+            rangeEnd = 5,
+            spans = emptyList(),
+            toggleBold = true
+        )
+        assertEquals(listOf(com.example.data.RichSpan(0, 5, bold = true)), toggledSpans)
+
+        val editedSpans = com.example.data.RichTextCodec.reconcileSpansOnEdit(
+            oldText = "Hello",
+            newText = "Hello!",
+            oldSpans = listOf(com.example.data.RichSpan(0, 5, bold = true)),
+            activeBold = true,
+            activeItalic = false
+        )
+        assertEquals(listOf(com.example.data.RichSpan(0, 6, bold = true)), editedSpans)
+
+        // Splitting document at Enter splits spans cleanly across left and right items
+        val (leftDoc, rightDoc) = com.example.data.RichTextCodec.splitDocumentAt(
+            com.example.data.RichTextDocument(
+                plainText = "First second",
+                spans = listOf(com.example.data.RichSpan(0, 12, bold = true))
+            ),
+            splitIndex = 6
+        )
+        assertEquals("First ", leftDoc.plainText)
+        assertEquals("second", rightDoc.plainText)
+        assertEquals(listOf(com.example.data.RichSpan(0, 6, bold = true)), leftDoc.spans)
+        assertEquals(listOf(com.example.data.RichSpan(0, 6, bold = true)), rightDoc.spans)
+    }
+
+    @Test
+    fun bulletListNoteLineRoundTripsAndExportsCleanPlainAndMarkdown() {
+        val lines = listOf(
+            NoteLine("<b>First</b> bullet", isDone = false, isChecklist = false, isBullet = true),
+            NoteLine("Second item", isDone = true, isChecklist = true, isBullet = false)
+        )
+        val encoded = NoteLineCodec.encode(lines)
+        val decoded = NoteLineCodec.decode(encoded)
+        assertEquals(lines, decoded)
+
+        val card = ScheduleEntity(
+            id = 55,
+            dateIso = "2026-12-08",
+            entryType = EntryType.NOTE.name,
+            title = "Mixed Rich List",
+            bodyLinesJson = encoded,
+            isChecklist = true
+        )
+        val txt = ScheduleExporter.buildExportContent("2026-12-08", listOf(card), ExportFormat.TXT)
+        val md = ScheduleExporter.buildExportContent("2026-12-08", listOf(card), ExportFormat.MD)
+        assertTrue(txt.contains("• First bullet"))
+        assertFalse(txt.contains("<b>"))
+        assertTrue(md.contains("- **First** bullet"))
+        assertTrue(md.contains("- [x] Second item"))
+    }
 }
 

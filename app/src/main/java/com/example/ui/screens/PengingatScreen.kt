@@ -73,15 +73,14 @@ import com.example.ui.LumaUiState
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassHeaderPill
 import com.example.ui.components.LiquidGlassSwitch
+import com.example.ui.theme.GlassCardBorder
+import com.example.ui.theme.GlassCardSurface
 import com.example.ui.theme.LumaMonoTimeStyle
 import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
-import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.PeachContainer
 import com.example.ui.theme.PeachPriority
-import com.example.ui.theme.ReminderAmberAccent
-import com.example.ui.theme.ReminderAmberGlow
 import com.example.ui.theme.VioletOnPrimaryContainer
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletPrimaryContainer
@@ -204,7 +203,7 @@ fun PengingatScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Distinct Warm Amber/Rose Top Header
+            // Structurally Distinct Reminder Top Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -219,14 +218,14 @@ fun PengingatScreen(
                         modifier = Modifier
                             .size(44.dp)
                             .clip(RoundedCornerShape(14.dp))
-                            .background(ReminderAmberGlow.copy(alpha = 0.25f))
-                            .border(1.dp, ReminderAmberAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                            .background(VioletPrimaryContainer.copy(alpha = 0.22f))
+                            .border(1.dp, VioletPrimary.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Filled.Bedtime,
                             contentDescription = null,
-                            tint = ReminderAmberAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -234,7 +233,7 @@ fun PengingatScreen(
                         Text(
                             text = strings.reminderSubtitle,
                             style = MaterialTheme.typography.labelSmall,
-                            color = ReminderAmberAccent
+                            color = VioletPrimary
                         )
                         Text(
                             text = strings.reminderTitle,
@@ -252,7 +251,7 @@ fun PengingatScreen(
                     Icon(
                         imageVector = Icons.Filled.EditNote,
                         contentDescription = null,
-                        tint = ReminderAmberAccent,
+                        tint = VioletPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -270,7 +269,7 @@ fun PengingatScreen(
                         .fillMaxWidth()
                         .testTag("notif_permission_banner"),
                     cornerRadius = 20.dp,
-                    borderColor = ReminderAmberAccent.copy(alpha = 0.35f),
+                    borderColor = VioletPrimary.copy(alpha = 0.35f),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Row(
@@ -281,7 +280,7 @@ fun PengingatScreen(
                         Icon(
                             imageVector = Icons.Filled.Notifications,
                             contentDescription = null,
-                            tint = ReminderAmberAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -296,7 +295,7 @@ fun PengingatScreen(
                             },
                             modifier = Modifier.testTag("notif_permission_allow_btn"),
                             shape = RoundedCornerShape(999.dp),
-                            color = ReminderAmberGlow
+                            color = VioletPrimaryContainer
                         ) {
                             Text(
                                 text = strings.notifAllowBtn,
@@ -316,7 +315,7 @@ fun PengingatScreen(
                         .fillMaxWidth()
                         .testTag("exact_alarm_banner"),
                     cornerRadius = 20.dp,
-                    borderColor = ReminderAmberAccent.copy(alpha = 0.35f),
+                    borderColor = VioletPrimary.copy(alpha = 0.35f),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Row(
@@ -327,7 +326,7 @@ fun PengingatScreen(
                         Icon(
                             imageVector = Icons.Filled.Alarm,
                             contentDescription = null,
-                            tint = ReminderAmberAccent,
+                            tint = VioletPrimary,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -348,7 +347,7 @@ fun PengingatScreen(
                             },
                             modifier = Modifier.testTag("exact_alarm_allow_btn"),
                             shape = RoundedCornerShape(999.dp),
-                            color = ReminderAmberGlow
+                            color = VioletPrimaryContainer
                         ) {
                             Text(
                                 text = strings.exactAlarmBtn,
@@ -365,7 +364,7 @@ fun PengingatScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                borderColor = ReminderAmberAccent.copy(alpha = 0.28f),
+                borderColor = GlassCardBorder,
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -383,14 +382,14 @@ fun PengingatScreen(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(ReminderAmberGlow.copy(alpha = 0.25f))
-                                    .border(1.dp, ReminderAmberAccent.copy(alpha = 0.35f), CircleShape),
+                                    .background(VioletPrimaryContainer.copy(alpha = 0.22f))
+                                    .border(1.dp, VioletPrimary.copy(alpha = 0.40f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Bedtime,
                                     contentDescription = null,
-                                    tint = ReminderAmberAccent,
+                                    tint = VioletPrimary,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -450,10 +449,10 @@ fun PengingatScreen(
                             .fillMaxWidth()
                             .testTag("night_custom_time_btn"),
                         shape = RoundedCornerShape(999.dp),
-                        color = if (!isPresetTime) VioletPrimaryContainer else ObsidianSurface.copy(alpha = 0.82f),
+                        color = if (!isPresetTime) VioletPrimaryContainer else GlassCardSurface,
                         border = BorderStroke(
                             1.dp,
-                            if (!isPresetTime) VioletOnPrimaryContainer.copy(alpha = 0.30f) else ReminderAmberAccent.copy(alpha = 0.40f)
+                            if (!isPresetTime) VioletPrimary else GlassCardBorder
                         )
                     ) {
                         Row(
@@ -466,7 +465,7 @@ fun PengingatScreen(
                             Icon(
                                 imageVector = Icons.Filled.Schedule,
                                 contentDescription = null,
-                                tint = if (!isPresetTime) VioletOnPrimaryContainer else ReminderAmberAccent,
+                                tint = if (!isPresetTime) VioletOnPrimaryContainer else VioletPrimary,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -494,8 +493,8 @@ fun PengingatScreen(
                                     onClick = { onSetNightCustomText("") },
                                     modifier = Modifier.testTag("night_custom_message_reset_btn"),
                                     shape = RoundedCornerShape(999.dp),
-                                    color = ObsidianSurface.copy(alpha = 0.85f),
-                                    border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.55f))
+                                    color = GlassCardSurface,
+                                    border = BorderStroke(1.dp, GlassCardBorder)
                                 ) {
                                     Row(
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
@@ -505,13 +504,13 @@ fun PengingatScreen(
                                         Icon(
                                             imageVector = Icons.Filled.RestartAlt,
                                             contentDescription = null,
-                                            tint = ReminderAmberAccent,
+                                            tint = VioletPrimary,
                                             modifier = Modifier.size(13.dp)
                                         )
                                         Text(
                                             text = strings.resetBtn,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = ReminderAmberAccent
+                                            color = VioletPrimary
                                         )
                                     }
                                 }
@@ -521,8 +520,8 @@ fun PengingatScreen(
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(16.dp),
-                            color = ObsidianSurface.copy(alpha = 0.85f),
-                            border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.55f))
+                            color = GlassCardSurface,
+                            border = BorderStroke(1.dp, GlassCardBorder)
                         ) {
                             Box(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
                                 if (state.settings.nightReminderCustomText.isEmpty()) {
@@ -538,7 +537,7 @@ fun PengingatScreen(
                                     minLines = 1,
                                     maxLines = 3,
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = ObsidianOnSurface),
-                                    cursorBrush = SolidColor(ReminderAmberAccent),
+                                    cursorBrush = SolidColor(VioletPrimary),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("night_custom_message_input")
@@ -554,8 +553,8 @@ fun PengingatScreen(
                             .alpha(if (state.settings.nightReminderEnabled) 1f else 0.55f)
                             .testTag("night_preview_card"),
                         shape = RoundedCornerShape(20.dp),
-                        color = ObsidianSurface.copy(alpha = 0.85f),
-                        border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.40f))
+                        color = GlassCardSurface,
+                        border = BorderStroke(1.dp, GlassCardBorder)
                     ) {
                         Row(
                             modifier = Modifier.padding(12.dp),
@@ -565,7 +564,7 @@ fun PengingatScreen(
                             Icon(
                                 imageVector = Icons.Filled.Notifications,
                                 contentDescription = null,
-                                tint = ReminderAmberAccent,
+                                tint = VioletPrimary,
                                 modifier = Modifier
                                     .padding(top = 2.dp)
                                     .size(18.dp)
@@ -586,12 +585,12 @@ fun PengingatScreen(
                                             "${strings.tomorrowLabel} · ${strings.disabledLabel}"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = ReminderAmberAccent
+                                        color = VioletPrimary
                                     )
                                     Text(
                                         text = strings.formatTime(state.settings.nightReminderTime, state.settings.use24HourFormat),
                                         style = LumaMonoTimeStyle,
-                                        color = ReminderAmberAccent,
+                                        color = VioletPrimary,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .clickable { showNightTimePicker = true }
@@ -615,7 +614,7 @@ fun PengingatScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
-                borderColor = PeachPriority.copy(alpha = 0.28f),
+                borderColor = GlassCardBorder,
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -782,11 +781,11 @@ private fun ReminderChoicePill(
         onClick = onClick,
         modifier = modifier.testTag(testTag),
         shape = shape,
-        color = if (selected) ReminderAmberGlow else ObsidianSurface.copy(alpha = 0.82f),
+        color = if (selected) VioletPrimaryContainer else GlassCardSurface,
         border = if (selected) {
-            BorderStroke(1.dp, ReminderAmberAccent.copy(alpha = 0.45f))
+            BorderStroke(1.dp, VioletPrimary)
         } else {
-            BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
+            BorderStroke(1.dp, GlassCardBorder)
         },
         shadowElevation = if (selected) 8.dp else 0.dp
     ) {
