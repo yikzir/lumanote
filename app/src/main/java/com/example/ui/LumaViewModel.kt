@@ -28,9 +28,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 enum class LumaTab {
-    CATATAN,
     OVERALL,
-    KALENDER,
+    SCHEDULE,
     PENGINGAT,
     SETELAN
 }
@@ -69,7 +68,7 @@ data class OverallComposerState(
 )
 
 data class LumaUiState(
-    val activeTab: LumaTab = LumaTab.CATATAN,
+    val activeTab: LumaTab = LumaTab.OVERALL,
     val selectedDate: LumaDate = LumaDate.today(),
     val displayedMonth: LumaYearMonth = LumaYearMonth.current(),
     val filter: ScheduleFilter = ScheduleFilter.ALL,
@@ -81,7 +80,6 @@ data class LumaUiState(
     val editingCard: ScheduleEntity? = null,
     val movingCardToSchedule: ScheduleEntity? = null,
     val pendingCompletionCard: ScheduleEntity? = null,
-    val completionChimePulse: Int = 0,
     val selectedCardIds: Set<Long> = emptySet(),
     val showBatchShareFormatDialog: Boolean = false,
     val showClearConfirmDialog: Boolean = false,
@@ -139,7 +137,7 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
         settingsPreferences = SettingsPreferences(application)
     )
 
-    private val activeTab = MutableStateFlow(LumaTab.CATATAN)
+    private val activeTab = MutableStateFlow(LumaTab.OVERALL)
     private val selectedDate = MutableStateFlow(LumaDate.today())
     private val displayedMonth = MutableStateFlow(LumaYearMonth.current())
     private val filter = MutableStateFlow(ScheduleFilter.ALL)
@@ -151,8 +149,6 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
     private val editingCard = MutableStateFlow<ScheduleEntity?>(null)
     private val movingCardToSchedule = MutableStateFlow<ScheduleEntity?>(null)
     private val pendingCompletionCard = MutableStateFlow<ScheduleEntity?>(null)
-    private val completionChimePulse = MutableStateFlow(0)
-    private var completionChimeCounter = 0
     private val selectedCardIds = MutableStateFlow<Set<Long>>(emptySet())
     private val showBatchShareFormatDialog = MutableStateFlow(false)
     private val showClearConfirmDialog = MutableStateFlow(false)
@@ -188,7 +184,6 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
 
     private data class DialogSlice(
         val pendingCompletionCard: ScheduleEntity?,
-        val completionChimePulse: Int,
         val showBatchShareDialog: Boolean,
         val showClearConfirmDialog: Boolean,
         val showNameEditDialog: Boolean
@@ -223,12 +218,11 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
 
     private val dialogSliceFlow = combine(
         pendingCompletionCard,
-        completionChimePulse,
         showBatchShareFormatDialog,
         showClearConfirmDialog,
         showNameEditDialog
-    ) { pendingComplete, chimePulse, batchShare, clearDlg, nameDlg ->
-        DialogSlice(pendingComplete, chimePulse, batchShare, clearDlg, nameDlg)
+    ) { pendingComplete, batchShare, clearDlg, nameDlg ->
+        DialogSlice(pendingComplete, batchShare, clearDlg, nameDlg)
     }
 
     private val modalSliceFlow = combine(
@@ -320,7 +314,6 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
             editingCard = modal.editingCard,
             movingCardToSchedule = modal.movingCardToSchedule,
             pendingCompletionCard = modal.dialogs.pendingCompletionCard,
-            completionChimePulse = modal.dialogs.completionChimePulse,
             selectedCardIds = modal.selectedIds.intersect(activeSelectableIds),
             showBatchShareFormatDialog = modal.dialogs.showBatchShareDialog,
             showClearConfirmDialog = modal.dialogs.showClearConfirmDialog,
@@ -373,7 +366,7 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun openNotesForSelectedDate() {
-        activeTab.value = LumaTab.CATATAN
+        activeTab.value = LumaTab.SCHEDULE
     }
 
     fun previousMonth() {
@@ -597,12 +590,22 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
     fun confirmMoveToSchedule(date: LumaDate, timeText: String) {
         val card = movingCardToSchedule.value ?: return
         movingCardToSchedule.value = null
-        if (editingCard.value?.id == card.id) {
-            editingCard.value = null
-        }
         val strings = LumaStrings.forLanguage(uiState.value.settings.language)
         selectedDate.value = date
         displayedMonth.value = LumaYearMonth(date.year, date.month)
+        if (card.id == 0L) {
+            if (editingCard.value?.id == 0L) {
+                editingCard.value = editingCard.value?.copy(
+                    dateIso = date.toIso(),
+                    entryType = EntryType.SCHEDULE.name,
+                    timeText = timeText
+                )
+            }
+            return
+        }
+        if (editingCard.value?.id == card.id) {
+            editingCard.value = null
+        }
         viewModelScope.launch {
             repository.moveToSchedule(card, date.toIso(), timeText)
             syncReminders()
@@ -611,6 +614,16 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun moveToOverallNotes(card: ScheduleEntity) {
+        if (card.id == 0L) {
+            if (editingCard.value?.id == 0L) {
+                editingCard.value = editingCard.value?.copy(
+                    dateIso = "",
+                    entryType = EntryType.NOTE.name,
+                    timeText = ""
+                )
+            }
+            return
+        }
         if (editingCard.value?.id == card.id) {
             editingCard.value = null
         }
@@ -622,7 +635,31 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Full-Screen Edit, Multi-Select Contextual Actions, and Drag Reordering
+    // Full-Screen Creation & Edit Mode, Multi-Select Contextual Actions, and Drag Reordering
+    fun startNewOverallNote() {
+        editingCard.value = ScheduleEntity(
+            id = 0L,
+            dateIso = "",
+            entryType = EntryType.NOTE.name,
+            timeText = "",
+            title = "",
+            bodyLinesJson = "",
+            isChecklist = false
+        )
+    }
+
+    fun startNewScheduleForSelectedDate() {
+        editingCard.value = ScheduleEntity(
+            id = 0L,
+            dateIso = selectedDate.value.toIso(),
+            entryType = EntryType.SCHEDULE.name,
+            timeText = "09:00",
+            title = "",
+            bodyLinesJson = "",
+            isChecklist = false
+        )
+    }
+
     fun openCardForEdit(card: ScheduleEntity) {
         editingCard.value = card
     }
@@ -761,30 +798,64 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
         val resolvedLines = if (cleanTitle.isNotEmpty()) cleanLines else cleanLines.drop(1)
 
         val resolvedEntryType = if (original.isOverallNote()) EntryType.NOTE else mode
-        val updated = original.copy(
-            entryType = resolvedEntryType.name,
-            timeText = if (resolvedEntryType == EntryType.SCHEDULE && !original.isOverallNote()) timeText else "",
-            title = resolvedTitle,
-            bodyLinesJson = NoteLineCodec.encode(resolvedLines),
-            isPriority = isPriority,
-            isDone = isDone,
-            isPinned = isPinned,
-            isChecklist = resolvedLines.any { it.isChecklist },
-            cardColor = cardColor.name,
-            linkUrl = linkUrl,
-            linkTitle = linkTitle,
-            linkDomain = linkDomain
-        )
+        val resolvedTime = if (resolvedEntryType == EntryType.SCHEDULE && !original.isOverallNote()) timeText else ""
         editingCard.value = null
 
         viewModelScope.launch {
-            repository.updateEntry(updated)
+            if (original.id == 0L) {
+                val detectedUrl = linkUrl.ifBlank {
+                    LinkMetadataHelper.extractFirstUrl(
+                        buildString {
+                            append(resolvedTitle)
+                            resolvedLines.forEach { append('\n').append(it.text) }
+                        }
+                    ).orEmpty()
+                }
+                val resolvedDomain = linkDomain.ifBlank {
+                    if (detectedUrl.isNotBlank()) LinkMetadataHelper.extractDomain(detectedUrl) else ""
+                }
+                val resolvedLinkTitle = linkTitle.ifBlank { resolvedDomain }
+                val inserted = repository.addEntry(
+                    dateIso = original.dateIso,
+                    entryType = resolvedEntryType,
+                    timeText = resolvedTime,
+                    title = resolvedTitle,
+                    lines = resolvedLines,
+                    isPriority = isPriority,
+                    isDone = isDone,
+                    isPinned = isPinned,
+                    cardColor = cardColor,
+                    linkUrl = detectedUrl,
+                    linkTitle = resolvedLinkTitle,
+                    linkDomain = resolvedDomain
+                )
+                if (detectedUrl.isNotBlank()) {
+                    enrichLinkMetadataAsync(inserted, detectedUrl)
+                }
+            } else {
+                val updated = original.copy(
+                    entryType = resolvedEntryType.name,
+                    timeText = resolvedTime,
+                    title = resolvedTitle,
+                    bodyLinesJson = NoteLineCodec.encode(resolvedLines),
+                    isPriority = isPriority,
+                    isDone = isDone,
+                    isPinned = isPinned,
+                    isChecklist = resolvedLines.any { it.isChecklist },
+                    cardColor = cardColor.name,
+                    linkUrl = linkUrl,
+                    linkTitle = linkTitle,
+                    linkDomain = linkDomain
+                )
+                repository.updateEntry(updated)
+            }
             syncReminders()
         }
     }
 
     fun deleteCard(id: Long) {
         editingCard.value = null
+        if (id == 0L) return
         viewModelScope.launch {
             repository.deleteSchedule(id)
             syncReminders()
@@ -796,13 +867,9 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
             pendingCompletionCard.value = item
             return
         }
-        val becameCompleted = !item.isDone
         viewModelScope.launch {
             repository.toggleDone(item)
             syncReminders()
-            if (becameCompleted) {
-                emitCompletionChime()
-            }
         }
     }
 
@@ -816,27 +883,14 @@ class LumaViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             repository.markCardDone(target, checkAllChecklistItems)
             syncReminders()
-            emitCompletionChime()
         }
     }
 
     fun toggleLineDone(item: ScheduleEntity, lineIndex: Int) {
         viewModelScope.launch {
-            val becameDone = repository.toggleLineDone(item, lineIndex)
+            repository.toggleLineDone(item, lineIndex)
             syncReminders()
-            if (becameDone) {
-                emitCompletionChime()
-            }
         }
-    }
-
-    fun consumeCompletionChime() {
-        completionChimePulse.value = 0
-    }
-
-    private fun emitCompletionChime() {
-        completionChimeCounter++
-        completionChimePulse.value = completionChimeCounter
     }
 
     fun togglePriority(item: ScheduleEntity) {

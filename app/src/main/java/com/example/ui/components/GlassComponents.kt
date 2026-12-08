@@ -1,7 +1,10 @@
 package com.example.ui.components
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -9,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -29,18 +33,14 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.CalendarMonth
-import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.StickyNote2
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,14 +52,14 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.ui.LumaStrings
@@ -71,51 +71,85 @@ import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.ObsidianSurfaceHighest
 import com.example.ui.theme.ObsidianSurfaceLow
+import com.example.ui.theme.ReminderAmberAccent
+import com.example.ui.theme.ReminderAmberGlow
+import com.example.ui.theme.ReminderRoseGlow
+import com.example.ui.theme.ScheduleBlueDeep
+import com.example.ui.theme.ScheduleBlueGlow
+import com.example.ui.theme.ScheduleCyanAccent
+import com.example.ui.theme.SettingsTealAccent
+import com.example.ui.theme.SettingsTealGlow
 import com.example.ui.theme.VioletOnPrimaryContainer
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletPrimaryContainer
 import com.example.ui.theme.VioletSecondaryContainer
 
 @Composable
-fun ObsidianVioletBackdrop(modifier: Modifier = Modifier) {
+fun ObsidianVioletBackdrop(
+    activeTab: LumaTab = LumaTab.OVERALL,
+    modifier: Modifier = Modifier
+) {
+    val targetTopGlow = when (activeTab) {
+        LumaTab.OVERALL -> VioletPrimaryContainer
+        LumaTab.SCHEDULE -> ScheduleBlueGlow
+        LumaTab.PENGINGAT -> ReminderAmberGlow
+        LumaTab.SETELAN -> SettingsTealGlow
+    }
+    val targetSideGlow = when (activeTab) {
+        LumaTab.OVERALL -> VioletSecondaryContainer
+        LumaTab.SCHEDULE -> ScheduleBlueDeep
+        LumaTab.PENGINGAT -> ReminderRoseGlow
+        LumaTab.SETELAN -> VioletSecondaryContainer
+    }
+    val topGlow by animateColorAsState(
+        targetValue = targetTopGlow,
+        animationSpec = tween(360),
+        label = "topAmbientGlow"
+    )
+    val sideGlow by animateColorAsState(
+        targetValue = targetSideGlow,
+        animationSpec = tween(360),
+        label = "sideAmbientGlow"
+    )
+
     Canvas(modifier = modifier.fillMaxSize()) {
         drawRect(color = ObsidianBackground)
 
-        // Top-left violet aura bloom
+        // Top-left ambient section tint bloom
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    VioletPrimaryContainer.copy(alpha = 0.28f),
-                    VioletPrimaryContainer.copy(alpha = 0.10f),
+                    topGlow.copy(alpha = 0.28f),
+                    topGlow.copy(alpha = 0.10f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.12f, size.height * 0.06f),
-                radius = size.width * 0.72f
+                center = Offset(size.width * 0.14f, size.height * 0.05f),
+                radius = size.width * 0.74f
             ),
-            radius = size.width * 0.72f,
-            center = Offset(size.width * 0.12f, size.height * 0.06f)
+            radius = size.width * 0.74f,
+            center = Offset(size.width * 0.14f, size.height * 0.05f)
         )
 
-        // Mid-right secondary violet aura bloom
+        // Mid-right secondary ambient bloom
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    VioletSecondaryContainer.copy(alpha = 0.25f),
-                    VioletSecondaryContainer.copy(alpha = 0.08f),
+                    sideGlow.copy(alpha = 0.22f),
+                    sideGlow.copy(alpha = 0.07f),
                     Color.Transparent
                 ),
-                center = Offset(size.width * 0.96f, size.height * 0.40f),
+                center = Offset(size.width * 0.96f, size.height * 0.38f),
                 radius = size.width * 0.72f
             ),
             radius = size.width * 0.72f,
-            center = Offset(size.width * 0.96f, size.height * 0.40f)
+            center = Offset(size.width * 0.96f, size.height * 0.38f)
         )
 
         // Bottom-left subtle aura bloom
         drawCircle(
             brush = Brush.radialGradient(
                 colors = listOf(
-                    VioletPrimaryContainer.copy(alpha = 0.16f),
+                    topGlow.copy(alpha = 0.14f),
                     Color.Transparent
                 ),
                 center = Offset(size.width * 0.30f, size.height * 0.88f),
@@ -255,9 +289,15 @@ fun FloatingGlassBottomDock(
 ) {
     val haptics = LocalHapticFeedback.current
     val dockShape = RoundedCornerShape(999.dp)
+    val activeAccent = when (activeTab) {
+        LumaTab.OVERALL -> VioletPrimary
+        LumaTab.SCHEDULE -> ScheduleCyanAccent
+        LumaTab.PENGINGAT -> ReminderAmberAccent
+        LumaTab.SETELAN -> SettingsTealAccent
+    }
     val dockBorder = Brush.verticalGradient(
         colors = listOf(
-            VioletPrimary.copy(alpha = 0.22f),
+            activeAccent.copy(alpha = 0.28f),
             ObsidianOutlineVariant.copy(alpha = 0.60f)
         )
     )
@@ -266,47 +306,37 @@ fun FloatingGlassBottomDock(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 16.dp),
+            .padding(horizontal = 24.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 432.dp)
+                .widthIn(max = 360.dp)
                 .fillMaxWidth()
                 .shadow(
                     elevation = 24.dp,
                     shape = dockShape,
-                    ambientColor = Color.Black.copy(alpha = 0.70f),
-                    spotColor = Color.Black.copy(alpha = 0.70f)
+                    ambientColor = Color.Black.copy(alpha = 0.72f),
+                    spotColor = Color.Black.copy(alpha = 0.72f)
                 )
                 .border(1.dp, dockBorder, dockShape),
             shape = dockShape,
-            color = ObsidianSurface.copy(alpha = 0.90f)
+            color = ObsidianSurface.copy(alpha = 0.92f)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(6.dp),
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 DockTabItem(
-                    label = strings.navNotes,
-                    selectedIcon = Icons.Filled.EditNote,
-                    unselectedIcon = Icons.Outlined.EditNote,
-                    selected = activeTab == LumaTab.CATATAN,
-                    testTag = "nav_tab_catatan",
-                    onClick = {
-                        if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectTab(LumaTab.CATATAN)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
-                DockTabItem(
-                    label = strings.navOverall,
+                    contentDesc = strings.navOverall,
                     selectedIcon = Icons.Filled.StickyNote2,
                     unselectedIcon = Icons.Outlined.StickyNote2,
                     selected = activeTab == LumaTab.OVERALL,
+                    activeContainer = VioletPrimaryContainer,
+                    activeGlowColor = VioletPrimary,
                     testTag = "nav_tab_overall",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -315,22 +345,26 @@ fun FloatingGlassBottomDock(
                     modifier = Modifier.weight(1f)
                 )
                 DockTabItem(
-                    label = strings.navCalendar,
+                    contentDesc = strings.navSchedule,
                     selectedIcon = Icons.Filled.CalendarMonth,
                     unselectedIcon = Icons.Outlined.CalendarMonth,
-                    selected = activeTab == LumaTab.KALENDER,
-                    testTag = "nav_tab_kalender",
+                    selected = activeTab == LumaTab.SCHEDULE,
+                    activeContainer = ScheduleBlueGlow,
+                    activeGlowColor = ScheduleCyanAccent,
+                    testTag = "nav_tab_schedule",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelectTab(LumaTab.KALENDER)
+                        onSelectTab(LumaTab.SCHEDULE)
                     },
                     modifier = Modifier.weight(1f)
                 )
                 DockTabItem(
-                    label = strings.navReminder,
+                    contentDesc = strings.navReminder,
                     selectedIcon = Icons.Filled.Bedtime,
                     unselectedIcon = Icons.Outlined.Bedtime,
                     selected = activeTab == LumaTab.PENGINGAT,
+                    activeContainer = ReminderAmberGlow,
+                    activeGlowColor = ReminderAmberAccent,
                     testTag = "nav_tab_pengingat",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -339,10 +373,12 @@ fun FloatingGlassBottomDock(
                     modifier = Modifier.weight(1f)
                 )
                 DockTabItem(
-                    label = strings.navSettings,
+                    contentDesc = strings.navSettings,
                     selectedIcon = Icons.Filled.Settings,
                     unselectedIcon = Icons.Outlined.Settings,
                     selected = activeTab == LumaTab.SETELAN,
+                    activeContainer = SettingsTealGlow,
+                    activeGlowColor = SettingsTealAccent,
                     testTag = "nav_tab_setelan",
                     onClick = {
                         if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -357,70 +393,97 @@ fun FloatingGlassBottomDock(
 
 @Composable
 private fun DockTabItem(
-    label: String,
+    contentDesc: String,
     selectedIcon: ImageVector,
     unselectedIcon: ImageVector,
     selected: Boolean,
+    activeContainer: Color,
+    activeGlowColor: Color,
     testTag: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val pillShape = RoundedCornerShape(999.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "dockPressScale"
+    )
     val bgColor by animateColorAsState(
-        targetValue = if (selected) VioletPrimaryContainer else Color.Transparent,
-        animationSpec = tween(150),
+        targetValue = if (selected) activeContainer.copy(alpha = 0.88f) else Color.Transparent,
+        animationSpec = tween(200),
         label = "dockBg"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) VioletOnPrimaryContainer else ObsidianOnSurfaceVariant,
-        animationSpec = tween(150),
+        targetValue = if (selected) Color.White else ObsidianOnSurfaceVariant,
+        animationSpec = tween(200),
         label = "dockFg"
+    )
+    val indicatorWidth by animateDpAsState(
+        targetValue = if (selected) 18.dp else 0.dp,
+        animationSpec = spring(dampingRatio = 0.76f, stiffness = Spring.StiffnessMedium),
+        label = "dockDotWidth"
     )
 
     Box(
         modifier = modifier
+            .height(48.dp)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .testTag(testTag)
+            .semantics { contentDescription = contentDesc }
             .clip(pillShape)
             .then(
                 if (selected) {
                     Modifier
                         .shadow(
-                            elevation = 12.dp,
+                            elevation = 14.dp,
                             shape = pillShape,
-                            ambientColor = VioletPrimaryContainer.copy(alpha = 0.55f),
-                            spotColor = VioletPrimaryContainer.copy(alpha = 0.55f)
+                            ambientColor = activeGlowColor.copy(alpha = 0.55f),
+                            spotColor = activeGlowColor.copy(alpha = 0.55f)
                         )
                         .background(bgColor)
                         .border(
                             1.dp,
-                            VioletOnPrimaryContainer.copy(alpha = 0.25f),
+                            activeGlowColor.copy(alpha = 0.42f),
                             pillShape
                         )
                 } else {
                     Modifier.background(bgColor)
                 }
             )
-            .clickable(onClick = onClick)
-            .padding(vertical = 8.dp),
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Tab,
+                onClick = onClick
+            )
+            .padding(horizontal = 12.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            verticalArrangement = Arrangement.spacedBy(3.dp)
         ) {
             Icon(
                 imageVector = if (selected) selectedIcon else unselectedIcon,
-                contentDescription = label,
+                contentDescription = contentDesc,
                 tint = contentColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(22.dp)
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = contentColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
+            if (indicatorWidth > 0.dp) {
+                Box(
+                    modifier = Modifier
+                        .width(indicatorWidth)
+                        .height(3.dp)
+                        .clip(CircleShape)
+                        .background(activeGlowColor)
+                )
+            }
         }
     }
 }
@@ -434,9 +497,21 @@ fun GlassHeaderPill(
     content: @Composable () -> Unit
 ) {
     val pillShape = RoundedCornerShape(999.dp)
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "pillPressScale"
+    )
     Surface(
         onClick = onClick,
+        interactionSource = interactionSource,
         modifier = modifier
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .testTag(testTag)
             .semantics { contentDescription = contentDescriptionText },
         shape = pillShape,

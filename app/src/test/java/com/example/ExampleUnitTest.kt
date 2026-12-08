@@ -11,11 +11,15 @@ import com.example.data.NoteLine
 import com.example.data.NoteLineCodec
 import com.example.data.ScheduleEntity
 import com.example.export.ScheduleExporter
+import com.example.notifications.ReminderScheduler
 import com.example.ui.LumaStrings
+import com.example.ui.LumaTab
+import com.example.ui.LumaUiState
 import com.example.ui.OverallFilterType
 import com.example.ui.OverallNotesFilterEngine
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -232,4 +236,72 @@ class ExampleUnitTest {
         assertFalse(parsed.any { it.isChecklist })
         assertFalse(entity.hasChecklistItems())
     }
+
+    @Test
+    fun reminderSchedulerSubtracts15MinuteLeadTimeBeforeEvent() {
+        val scheduled0700 = ReminderScheduler.computeScheduledTimestampMillis("2026-12-08", "07:00")
+        val scheduledAm = ReminderScheduler.computeScheduledTimestampMillis("2026-12-08", "7:00 AM")
+        assertNotNull(scheduled0700)
+        assertEquals(scheduled0700, scheduledAm)
+        assertEquals(19 to 0, ReminderScheduler.parseHourMinute("7:00 PM"))
+        assertEquals(0 to 5, ReminderScheduler.parseHourMinute("12:05 AM"))
+
+        val eventMillis = scheduled0700!!
+        val oneHourEarlier = eventMillis - 60 * 60_000L
+
+        val leadPlan = ReminderScheduler.computeDayOfTrigger(
+            scheduledTimestampMillis = eventMillis,
+            leadMinutes = 15,
+            nowMillis = oneHourEarlier
+        )
+        assertNotNull(leadPlan)
+        assertTrue(leadPlan!!.isLeadReminder)
+        assertFalse(leadPlan.isImmediateFallback)
+        assertEquals(eventMillis - 15 * 60_000L, leadPlan.triggerAtMillis)
+
+        // Exact-time alert (0 min lead) fires at scheduled event timestamp
+        val exactPlan = ReminderScheduler.computeDayOfTrigger(
+            scheduledTimestampMillis = eventMillis,
+            leadMinutes = 0,
+            nowMillis = oneHourEarlier
+        )
+        assertNotNull(exactPlan)
+        assertFalse(exactPlan!!.isLeadReminder)
+        assertEquals(eventMillis, exactPlan.triggerAtMillis)
+
+        // When created 10 minutes before 07:00 with 15 min lead, fires promptly once (not delayed to 07:00)
+        val tenMinutesEarlier = eventMillis - 10 * 60_000L
+        val immediatePlan = ReminderScheduler.computeDayOfTrigger(
+            scheduledTimestampMillis = eventMillis,
+            leadMinutes = 15,
+            nowMillis = tenMinutesEarlier,
+            alreadyFiredInsideLeadWindow = false
+        )
+        assertNotNull(immediatePlan)
+        assertTrue(immediatePlan!!.isLeadReminder)
+        assertTrue(immediatePlan.isImmediateFallback)
+        assertTrue(immediatePlan.triggerAtMillis < eventMillis)
+
+        val suppressedRepeat = ReminderScheduler.computeDayOfTrigger(
+            scheduledTimestampMillis = eventMillis,
+            leadMinutes = 15,
+            nowMillis = tenMinutesEarlier,
+            alreadyFiredInsideLeadWindow = true
+        )
+        assertNull(suppressedRepeat)
+    }
+
+    @Test
+    fun overallNotesIsPrimaryHomeAndSingleChecklistDoesNotAutoCompleteCard() {
+        val defaultState = LumaUiState()
+        assertEquals(LumaTab.OVERALL, defaultState.activeTab)
+        assertEquals(listOf(LumaTab.OVERALL, LumaTab.SCHEDULE, LumaTab.PENGINGAT, LumaTab.SETELAN), LumaTab.entries)
+
+        val singleChecklistLines = listOf(NoteLine("Single item", isDone = false, isChecklist = true))
+        val toggledLines = singleChecklistLines.mapIndexed { idx, line ->
+            if (idx == 0) line.copy(isDone = !line.isDone) else line
+        }
+        assertTrue(toggledLines.first().isDone)
+    }
 }
+

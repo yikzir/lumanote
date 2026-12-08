@@ -16,6 +16,9 @@ class LumaRepository(
         title: String,
         lines: List<NoteLine>,
         isPriority: Boolean,
+        isDone: Boolean = false,
+        isPinned: Boolean = false,
+        cardColor: NoteCardColor = NoteCardColor.DEFAULT,
         linkUrl: String = "",
         linkTitle: String = "",
         linkDomain: String = ""
@@ -28,11 +31,11 @@ class LumaRepository(
             title = title,
             bodyLinesJson = NoteLineCodec.encode(lines),
             isPriority = isPriority,
-            isDone = false,
-            isPinned = false,
+            isDone = isDone,
+            isPinned = isPinned,
             sortOrder = nextSortOrder,
             isChecklist = lines.any { it.isChecklist },
-            cardColor = NoteCardColor.DEFAULT.name,
+            cardColor = cardColor.name,
             linkUrl = linkUrl,
             linkTitle = linkTitle,
             linkDomain = linkDomain,
@@ -90,23 +93,17 @@ class LumaRepository(
         )
     }
 
-    suspend fun toggleLineDone(item: ScheduleEntity, lineIndex: Int): Boolean {
+    suspend fun toggleLineDone(item: ScheduleEntity, lineIndex: Int) {
         val currentLines = item.parsedBodyLines().toMutableList()
         if (lineIndex in currentLines.indices && currentLines[lineIndex].isChecklist) {
             val target = currentLines[lineIndex]
             currentLines[lineIndex] = target.copy(isDone = !target.isDone)
-            val checklistLines = currentLines.filter { it.isChecklist }
-            val allLinesDone = checklistLines.isNotEmpty() && checklistLines.all { it.isDone }
-            val becameDone = !item.isDone && allLinesDone
             scheduleDao.updateSchedule(
                 item.copy(
-                    bodyLinesJson = NoteLineCodec.encode(currentLines),
-                    isDone = allLinesDone
+                    bodyLinesJson = NoteLineCodec.encode(currentLines)
                 )
             )
-            return becameDone
         }
-        return false
     }
 
     suspend fun togglePriority(item: ScheduleEntity) {

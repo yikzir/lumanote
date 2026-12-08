@@ -1,6 +1,12 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,7 +41,6 @@ import androidx.compose.material.icons.filled.StickyNote2
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.RadioButtonUnchecked
 import androidx.compose.material.icons.outlined.StarOutline
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,6 +49,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,6 +62,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -63,6 +70,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.example.R
 import com.example.data.EntryType
 import com.example.data.NoteCardColor
@@ -259,11 +267,12 @@ fun SquareGridNoteCard(
     onLongDragStart: () -> Unit,
     onLongDragMove: (Offset) -> Unit,
     onLongDragEnd: () -> Unit,
-    onToggleDone: () -> Unit,
     onToggleLineDone: (Int) -> Unit,
     onTogglePriority: () -> Unit,
     onMoveAction: (() -> Unit)? = null,
     showDateOnBadge: Boolean = false,
+    entranceIndex: Int = 0,
+    staggerKey: Any? = null,
     modifier: Modifier = Modifier
 ) {
     val latestSelectionMode by rememberUpdatedState(isSelectionMode)
@@ -282,6 +291,20 @@ fun SquareGridNoteCard(
         targetValue = if (isDragging) 24.dp else 12.dp,
         label = "cardElevation"
     )
+    var isPressed by remember { mutableStateOf(false) }
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed && !isDragging) 0.97f else 1f,
+        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+        label = "cardPressScale"
+    )
+    val entranceProgress = remember(card.id, staggerKey) { Animatable(0f) }
+    LaunchedEffect(card.id, staggerKey) {
+        delay((entranceIndex.coerceIn(0, 8)) * 25L)
+        entranceProgress.animateTo(
+            targetValue = 1f,
+            animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+        )
+    }
 
     val borderStrokeWidth = when {
         isSelected -> 2.4.dp
@@ -302,6 +325,13 @@ fun SquareGridNoteCard(
     Surface(
         modifier = modifier
             .aspectRatio(1f)
+            .graphicsLayer {
+                val p = entranceProgress.value
+                alpha = p
+                translationY = (1f - p) * 10.dp.toPx()
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .testTag("grid_note_card_${card.id}")
             .shadow(
                 elevation = elevationDp,
@@ -313,6 +343,14 @@ fun SquareGridNoteCard(
             .border(borderStrokeWidth, borderBrush, cardShape)
             .pointerInput(card.id) {
                 detectTapGestures(
+                    onPress = {
+                        isPressed = true
+                        try {
+                            tryAwaitRelease()
+                        } finally {
+                            isPressed = false
+                        }
+                    },
                     onTap = {
                         if (latestSelectionMode) {
                             latestOnToggleSelection()
@@ -447,62 +485,29 @@ fun SquareGridNoteCard(
                                 modifier = Modifier.size(16.dp)
                             )
                         }
-                        var cardMenuExpanded by remember { mutableStateOf(false) }
-                        Box {
-                            IconButton(
-                                onClick = { cardMenuExpanded = true },
-                                modifier = Modifier
-                                    .size(24.dp)
-                                    .testTag("card_more_${card.id}")
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Filled.MoreVert,
-                                    contentDescription = strings.cardMoreMenuCd,
-                                    tint = ObsidianOnSurfaceVariant,
-                                    modifier = Modifier.size(15.dp)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = cardMenuExpanded,
-                                onDismissRequest = { cardMenuExpanded = false },
-                                containerColor = ObsidianSurface.copy(alpha = 0.97f),
-                                shape = RoundedCornerShape(16.dp),
-                                border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.70f))
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Row(
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                                        ) {
-                                            Icon(
-                                                imageVector = if (card.isDone) {
-                                                    Icons.Outlined.CheckCircle
-                                                } else {
-                                                    Icons.Filled.CheckCircle
-                                                },
-                                                contentDescription = null,
-                                                tint = VioletPrimary,
-                                                modifier = Modifier.size(17.dp)
-                                            )
-                                            Text(
-                                                text = if (card.isDone) {
-                                                    strings.markUndoneAction
-                                                } else {
-                                                    strings.markDoneAction
-                                                },
-                                                style = MaterialTheme.typography.bodyMedium,
-                                                color = ObsidianOnSurface
-                                            )
-                                        }
-                                    },
-                                    onClick = {
-                                        cardMenuExpanded = false
-                                        onToggleDone()
-                                    },
-                                    modifier = Modifier.testTag("schedule_check_${card.id}")
-                                )
-                                if (onMoveAction != null) {
+                        if (onMoveAction != null) {
+                            var cardMenuExpanded by remember { mutableStateOf(false) }
+                            Box {
+                                IconButton(
+                                    onClick = { cardMenuExpanded = true },
+                                    modifier = Modifier
+                                        .size(24.dp)
+                                        .testTag("card_more_${card.id}")
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Filled.MoreVert,
+                                        contentDescription = strings.cardMoreMenuCd,
+                                        tint = ObsidianOnSurfaceVariant,
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = cardMenuExpanded,
+                                    onDismissRequest = { cardMenuExpanded = false },
+                                    containerColor = ObsidianSurface.copy(alpha = 0.97f),
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.70f))
+                                ) {
                                     DropdownMenuItem(
                                         text = {
                                             Row(

@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,6 +27,7 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -34,6 +37,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
@@ -53,9 +58,9 @@ import com.example.ui.theme.ObsidianOnSurface
 import com.example.ui.theme.ObsidianOnSurfaceVariant
 import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
-import com.example.ui.theme.VioletOnPrimaryContainer
+import com.example.ui.theme.SettingsTealAccent
+import com.example.ui.theme.SettingsTealGlow
 import com.example.ui.theme.VioletPrimary
-import com.example.ui.theme.VioletPrimaryContainer
 
 @Composable
 fun SetelanScreen(
@@ -87,32 +92,54 @@ fun SetelanScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Minimal Top Header with Liquid Glass App Icon
+            // Distinct Cool Teal Top Header with Settings Badge
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                LumaBrandIcon(size = 48.dp, cornerRadius = 14.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(
-                        text = strings.settingsBrand,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = VioletPrimary
-                    )
-                    Text(
-                        text = strings.settingsTitle,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = ObsidianOnSurface,
-                        modifier = Modifier.testTag("settings_title")
-                    )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(SettingsTealGlow.copy(alpha = 0.25f))
+                            .border(1.dp, SettingsTealAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Tune,
+                            contentDescription = null,
+                            tint = SettingsTealAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = "${strings.settingsBrand} · ${strings.settingsSubtitle}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = SettingsTealAccent
+                        )
+                        Text(
+                            text = strings.settingsTitle,
+                            style = MaterialTheme.typography.displayLarge,
+                            color = ObsidianOnSurface,
+                            modifier = Modifier.testTag("settings_title")
+                        )
+                    }
                 }
+
+                LumaBrandIcon(size = 38.dp, cornerRadius = 11.dp)
             }
 
             // Card 1: Bahasa (Language) — Primary Setting
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
+                borderColor = SettingsTealAccent.copy(alpha = 0.24f),
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -123,7 +150,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Language,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -166,6 +193,7 @@ fun SetelanScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
+                borderColor = SettingsTealAccent.copy(alpha = 0.24f),
                 contentPadding = PaddingValues(0.dp)
             ) {
                 // Display Name Row
@@ -186,7 +214,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Person,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -203,7 +231,7 @@ fun SetelanScreen(
                         Text(
                             text = state.settings.userName.ifBlank { strings.profileNameEmpty },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (state.settings.userName.isNotBlank()) VioletPrimary else ObsidianOnSurfaceVariant
+                            color = if (state.settings.userName.isNotBlank()) SettingsTealAccent else ObsidianOnSurfaceVariant
                         )
                         Icon(
                             imageVector = Icons.Filled.ChevronRight,
@@ -237,7 +265,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Notifications,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -290,7 +318,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.CalendarMonth,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -329,7 +357,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.VolumeUp,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -352,6 +380,7 @@ fun SetelanScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
+                borderColor = SettingsTealAccent.copy(alpha = 0.24f),
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -362,7 +391,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.Schedule,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -394,7 +423,7 @@ fun SetelanScreen(
                         Icon(
                             imageVector = Icons.Filled.IosShare,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = SettingsTealAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -420,9 +449,9 @@ fun SetelanScreen(
                                     .weight(1f)
                                     .testTag("export_format_pill_${format.extension}"),
                                 shape = shape,
-                                color = if (selected) VioletPrimaryContainer else ObsidianSurface.copy(alpha = 0.82f),
+                                color = if (selected) SettingsTealGlow else ObsidianSurface.copy(alpha = 0.82f),
                                 border = if (selected) {
-                                    BorderStroke(1.dp, VioletOnPrimaryContainer.copy(alpha = 0.25f))
+                                    BorderStroke(1.dp, SettingsTealAccent.copy(alpha = 0.45f))
                                 } else {
                                     BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
                                 },
@@ -431,7 +460,7 @@ fun SetelanScreen(
                                 Text(
                                     text = ".${format.extension}",
                                     style = LumaMonoTimeStyle,
-                                    color = if (selected) VioletOnPrimaryContainer else ObsidianOnSurfaceVariant,
+                                    color = if (selected) Color.White else ObsidianOnSurfaceVariant,
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -465,7 +494,7 @@ fun SetelanScreen(
                 Text(
                     text = "v1.0.0",
                     style = LumaMonoTimeStyle,
-                    color = ObsidianOnSurfaceVariant
+                    color = VioletPrimary
                 )
             }
         }
@@ -485,9 +514,9 @@ private fun LanguagePillButton(
         onClick = onClick,
         modifier = modifier.testTag(testTag),
         shape = shape,
-        color = if (selected) VioletPrimaryContainer else ObsidianSurface.copy(alpha = 0.82f),
+        color = if (selected) SettingsTealGlow else ObsidianSurface.copy(alpha = 0.82f),
         border = if (selected) {
-            BorderStroke(1.dp, VioletOnPrimaryContainer.copy(alpha = 0.25f))
+            BorderStroke(1.dp, SettingsTealAccent.copy(alpha = 0.45f))
         } else {
             BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
         },
@@ -496,7 +525,7 @@ private fun LanguagePillButton(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge,
-            color = if (selected) VioletOnPrimaryContainer else ObsidianOnSurfaceVariant,
+            color = if (selected) Color.White else ObsidianOnSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()

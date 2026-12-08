@@ -2,6 +2,10 @@ package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -10,10 +14,12 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,6 +34,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -78,6 +85,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -89,7 +97,10 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -97,6 +108,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import com.example.R
 import com.example.data.AppLanguage
 import com.example.data.EntryType
@@ -301,7 +314,27 @@ fun FullScreenCardEditor(
     var showTimePicker by remember { mutableStateOf(false) }
     var showMarkDoneConfirm by remember { mutableStateOf(false) }
     var editorConfettiKey by remember(card.id) { mutableIntStateOf(0) }
+    val titleFocusRequester = remember(card.id) { FocusRequester() }
     val trailingTextFocusRequester = remember(card.id) { FocusRequester() }
+
+    val scope = rememberCoroutineScope()
+    val density = LocalDensity.current
+    val dismissThresholdPx = remember(density) { with(density) { 110.dp.toPx() } }
+    val swipeDismissOffset = remember(card.id) { Animatable(0f) }
+
+    LaunchedEffect(card.id, card.entryType, card.timeText) {
+        mode = card.parsedEntryType()
+        if (card.timeText.isNotBlank()) {
+            timeText = card.timeText
+        }
+    }
+
+    LaunchedEffect(card.id) {
+        if (card.id == 0L) {
+            delay(140)
+            runCatching { titleFocusRequester.requestFocus() }
+        }
+    }
 
     val combinedNoteText = remember(title, blocks) {
         buildString {
@@ -567,6 +600,13 @@ fun FullScreenCardEditor(
     Box(
         modifier = modifier
             .fillMaxSize()
+            .graphicsLayer {
+                val offsetY = swipeDismissOffset.value
+                val dismissScale = 1f - (offsetY / 2200f).coerceIn(0f, 0.05f)
+                translationY = offsetY
+                scaleX = dismissScale
+                scaleY = dismissScale
+            }
             .testTag("full_screen_card_editor"),
         contentAlignment = Alignment.TopCenter
     ) {
@@ -586,12 +626,87 @@ fun FullScreenCardEditor(
                 .statusBarsPadding()
                 .navigationBarsPadding()
                 .imePadding()
-                .padding(horizontal = 20.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = 20.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
+            // Top Swipe-to-Dismiss Drag Handle Area
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(card.id) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                val next = (swipeDismissOffset.value + dragAmount).coerceAtLeast(0f)
+                                scope.launch { swipeDismissOffset.snapTo(next) }
+                            },
+                            onDragEnd = {
+                                if (swipeDismissOffset.value > dismissThresholdPx) {
+                                    onDismiss()
+                                } else {
+                                    scope.launch {
+                                        swipeDismissOffset.animateTo(
+                                            0f,
+                                            animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+                                        )
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch {
+                                    swipeDismissOffset.animateTo(
+                                        0f,
+                                        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+                                    )
+                                }
+                            }
+                        )
+                    }
+                    .padding(vertical = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(42.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(ObsidianOnSurfaceVariant.copy(alpha = 0.35f))
+                )
+            }
+
             // Top Full-Screen Editor Bar
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .pointerInput(card.id) {
+                        detectVerticalDragGestures(
+                            onVerticalDrag = { change, dragAmount ->
+                                change.consume()
+                                val next = (swipeDismissOffset.value + dragAmount).coerceAtLeast(0f)
+                                scope.launch { swipeDismissOffset.snapTo(next) }
+                            },
+                            onDragEnd = {
+                                if (swipeDismissOffset.value > dismissThresholdPx) {
+                                    onDismiss()
+                                } else {
+                                    scope.launch {
+                                        swipeDismissOffset.animateTo(
+                                            0f,
+                                            animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+                                        )
+                                    }
+                                }
+                            },
+                            onDragCancel = {
+                                scope.launch {
+                                    swipeDismissOffset.animateTo(
+                                        0f,
+                                        animationSpec = spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMedium)
+                                    )
+                                }
+                            }
+                        )
+                    },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -630,7 +745,11 @@ fun FullScreenCardEditor(
                             color = VioletPrimary
                         )
                         Text(
-                            text = strings.editCardTitle,
+                            text = when {
+                                card.id == 0L && card.isOverallNote() -> strings.newNoteTitle
+                                card.id == 0L -> strings.newScheduleTitle
+                                else -> strings.editCardTitle
+                            },
                             style = MaterialTheme.typography.titleMedium,
                             color = ObsidianOnSurface
                         )
@@ -752,6 +871,13 @@ fun FullScreenCardEditor(
                         }
                     }
 
+                    val saveInteraction = remember { MutableInteractionSource() }
+                    val isSavePressed by saveInteraction.collectIsPressedAsState()
+                    val saveScale by animateFloatAsState(
+                        targetValue = if (isSavePressed) 0.97f else 1f,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                        label = "savePressScale"
+                    )
                     Surface(
                         onClick = {
                             val finalLines = flattenBlocksToLines(blocks)
@@ -770,7 +896,12 @@ fun FullScreenCardEditor(
                                 linkDomain
                             )
                         },
+                        interactionSource = saveInteraction,
                         modifier = Modifier
+                            .graphicsLayer {
+                                scaleX = saveScale
+                                scaleY = saveScale
+                            }
                             .testTag("full_editor_save_btn")
                             .shadow(
                                 elevation = 12.dp,
@@ -819,9 +950,22 @@ fun FullScreenCardEditor(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 if (mode == EntryType.SCHEDULE) {
+                    val timeInteraction = remember { MutableInteractionSource() }
+                    val isTimePressed by timeInteraction.collectIsPressedAsState()
+                    val timeScale by animateFloatAsState(
+                        targetValue = if (isTimePressed) 0.97f else 1f,
+                        animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                        label = "timePressScale"
+                    )
                     Surface(
                         onClick = { showTimePicker = true },
-                        modifier = Modifier.testTag("full_editor_time_pill"),
+                        interactionSource = timeInteraction,
+                        modifier = Modifier
+                            .graphicsLayer {
+                                scaleX = timeScale
+                                scaleY = timeScale
+                            }
+                            .testTag("full_editor_time_pill"),
                         shape = RoundedCornerShape(999.dp),
                         color = ObsidianSurface.copy(alpha = 0.88f),
                         border = BorderStroke(1.dp, VioletPrimary.copy(alpha = 0.45f))
@@ -846,9 +990,22 @@ fun FullScreenCardEditor(
                     }
                 }
 
+                val priInteraction = remember { MutableInteractionSource() }
+                val isPriPressed by priInteraction.collectIsPressedAsState()
+                val priScale by animateFloatAsState(
+                    targetValue = if (isPriPressed) 0.97f else 1f,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    label = "priPressScale"
+                )
                 Surface(
                     onClick = { isPriority = !isPriority },
-                    modifier = Modifier.testTag("full_editor_priority_chip"),
+                    interactionSource = priInteraction,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = priScale
+                            scaleY = priScale
+                        }
+                        .testTag("full_editor_priority_chip"),
                     shape = RoundedCornerShape(999.dp),
                     color = if (isPriority) PeachPriority.copy(alpha = 0.16f) else ObsidianSurface.copy(alpha = 0.85f),
                     border = BorderStroke(
@@ -875,6 +1032,13 @@ fun FullScreenCardEditor(
                     }
                 }
 
+                val doneInteraction = remember { MutableInteractionSource() }
+                val isDonePressed by doneInteraction.collectIsPressedAsState()
+                val doneScale by animateFloatAsState(
+                    targetValue = if (isDonePressed) 0.97f else 1f,
+                    animationSpec = spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMedium),
+                    label = "donePressScale"
+                )
                 Surface(
                     onClick = {
                         if (isDone) {
@@ -890,7 +1054,13 @@ fun FullScreenCardEditor(
                             }
                         }
                     },
-                    modifier = Modifier.testTag("full_editor_done_chip"),
+                    interactionSource = doneInteraction,
+                    modifier = Modifier
+                        .graphicsLayer {
+                            scaleX = doneScale
+                            scaleY = doneScale
+                        }
+                        .testTag("full_editor_done_chip"),
                     shape = RoundedCornerShape(999.dp),
                     color = if (isDone) VioletPrimaryContainer.copy(alpha = 0.35f) else ObsidianSurface.copy(alpha = 0.85f),
                     border = BorderStroke(
@@ -960,6 +1130,7 @@ fun FullScreenCardEditor(
                                 cursorBrush = SolidColor(VioletPrimary),
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .focusRequester(titleFocusRequester)
                                     .testTag("full_editor_title_field")
                             )
                         }

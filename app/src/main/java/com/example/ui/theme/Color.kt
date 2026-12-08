@@ -39,6 +39,18 @@ val OnErrorContainer = Color(0xFFFFDAD6)
 val SuccessGreen = Color(0xFF4ADE80)
 val OnSuccessGreen = Color(0xFF052E16)
 
+// Distinct Section Ambient Glow & Header Accent Tokens
+val ScheduleCyanAccent = Color(0xFF67E8F9)
+val ScheduleBlueGlow = Color(0xFF0284C7)
+val ScheduleBlueDeep = Color(0xFF1E3A8A)
+
+val ReminderAmberAccent = Color(0xFFFDBA74)
+val ReminderAmberGlow = Color(0xFFD97706)
+val ReminderRoseGlow = Color(0xFFBE185D)
+
+val SettingsTealAccent = Color(0xFF5EEAD4)
+val SettingsTealGlow = Color(0xFF0F766E)
+
 data class NoteCardPalette(
     val surface: Color,
     val accentBorder: Color,

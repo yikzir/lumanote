@@ -11,11 +11,109 @@ import com.example.data.EntryType
 import com.example.data.LumaDate
 import com.example.data.ScheduleEntity
 import java.util.Calendar
+import java.util.Locale
+
+data class DayOfTriggerPlan(
+    val triggerAtMillis: Long,
+    val isLeadReminder: Boolean,
+    val isImmediateFallback: Boolean = false
+)
 
 object ReminderScheduler {
     private const val NIGHT_REQ_CODE = 4001
     private const val PREFS_NAME = "lumanote_alarm_ids"
     private const val KEY_ACTIVE_DAYOF_IDS = "active_dayof_ids"
+    private const val KEY_FIRED_WINDOW_KEYS = "fired_window_keys"
+
+    fun parseHourMinute(timeText: String): Pair<Int, Int>? {
+        val trimmed = timeText.trim()
+        if (trimmed.isBlank()) return null
+        val upper = trimmed.uppercase(Locale.US)
+        val isPm = upper.endsWith("PM")
+        val isAm = upper.endsWith("AM")
+        val clean = upper
+            .removeSuffix("AM")
+            .removeSuffix("PM")
+            .trim()
+        val parts = clean.split(":")
+        val rawHour = parts.getOrNull(0)?.toIntOrNull() ?: return null
+        val minute = parts.getOrNull(1)?.toIntOrNull() ?: return null
+        if (minute !in 0..59) return null
+
+        val hour24 = when {
+            isAm -> {
+                if (rawHour !in 1..12) return null
+                if (rawHour == 12) 0 else rawHour
+            }
+            isPm -> {
+                if (rawHour !in 1..12) return null
+                if (rawHour == 12) 12 else rawHour + 12
+            }
+            else -> {
+                if (rawHour !in 0..23) return null
+                rawHour
+            }
+        }
+        return hour24 to minute
+    }
+
+    fun computeScheduledTimestampMillis(dateIso: String, timeText: String): Long? {
+        if (dateIso.isBlank()) return null
+        val (hour, minute) = parseHourMinute(timeText) ?: return null
+        val parts = dateIso.split("-")
+        if (parts.size != 3) return null
+        val itemDate = LumaDate.fromIso(dateIso)
+        return Calendar.getInstance().apply {
+            set(Calendar.YEAR, itemDate.year)
+            set(Calendar.MONTH, itemDate.month - 1)
+            set(Calendar.DAY_OF_MONTH, itemDate.day)
+            set(Calendar.HOUR_OF_DAY, hour)
+            set(Calendar.MINUTE, minute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    /**
+     * Properly subtracts lead time (e.g., scheduledTimestamp - 15 * 60_000L)
+     * so advance alerts fire before the scheduled time, while supporting exact-time alerts
+     * when leadMinutes == 0.
+     */
+    fun computeDayOfTrigger(
+        scheduledTimestampMillis: Long,
+        leadMinutes: Int,
+        nowMillis: Long,
+        alreadyFiredInsideLeadWindow: Boolean = false
+    ): DayOfTriggerPlan? {
+        if (scheduledTimestampMillis <= nowMillis) return null
+
+        val safeLeadMinutes = leadMinutes.coerceAtLeast(0)
+        if (safeLeadMinutes == 0) {
+            return DayOfTriggerPlan(
+                triggerAtMillis = scheduledTimestampMillis,
+                isLeadReminder = false
+            )
+        }
+
+        val leadMillis = safeLeadMinutes * 60_000L
+        val leadTriggerMillis = scheduledTimestampMillis - leadMillis
+        return if (leadTriggerMillis > nowMillis) {
+            DayOfTriggerPlan(
+                triggerAtMillis = leadTriggerMillis,
+                isLeadReminder = true
+            )
+        } else if (!alreadyFiredInsideLeadWindow) {
+            // User created or adjusted a schedule already within the lead window before the event:
+            // deliver the advance alert promptly instead of delaying it until the event time itself.
+            DayOfTriggerPlan(
+                triggerAtMillis = nowMillis + 1_500L,
+                isLeadReminder = true,
+                isImmediateFallback = true
+            )
+        } else {
+            null
+        }
+    }
 
     fun syncAlarms(
         context: Context,
@@ -39,9 +137,7 @@ object ReminderScheduler {
         // 1. Night H-1 Reminder
         val customNightText = settings.nightReminderCustomText.trim()
         if (settings.nightReminderEnabled && (tomorrowPlans.isNotEmpty() || customNightText.isNotEmpty())) {
-            val parts = settings.nightReminderTime.split(":")
-            val hour = parts.getOrNull(0)?.toIntOrNull() ?: 21
-            val minute = parts.getOrNull(1)?.toIntOrNull() ?: 0
+            val (hour, minute) = parseHourMinute(settings.nightReminderTime) ?: (21 to 0)
 
             val summary = tomorrowPlans
                 .sortedByDescending { it.isPriority }
@@ -89,47 +185,41 @@ object ReminderScheduler {
             ?: emptyList()
         previousCodes.forEach { code -> cancelAlarm(context, alarmManager, code) }
 
+        val firedKeys = prefs.getStringSet(KEY_FIRED_WINDOW_KEYS, emptySet())?.toMutableSet() ?: mutableSetOf()
         val newActiveCodes = mutableSetOf<String>()
+
         if (settings.dayOfReminderEnabled) {
             val upcomingSchedules = allSchedules
                 .filter {
-                    it.parsedEntryType() == EntryType.SCHEDULE &&
+                    it.dateIso.isNotBlank() &&
+                        it.parsedEntryType() == EntryType.SCHEDULE &&
                         !it.isDone &&
                         it.timeText.isNotBlank()
                 }
                 .sortedWith(compareBy<ScheduleEntity> { it.dateIso }.thenBy { it.timeText })
 
             val leadMinutes = settings.dayOfLeadMinutes.coerceAtLeast(0)
-            val leadMillis = leadMinutes * 60_000L
 
             upcomingSchedules.forEach { item ->
-                val parts = item.timeText.split(":")
-                val hour = parts.getOrNull(0)?.toIntOrNull() ?: return@forEach
-                val minute = parts.getOrNull(1)?.toIntOrNull() ?: return@forEach
-                val itemDate = LumaDate.fromIso(item.dateIso)
+                val eventMillis = computeScheduledTimestampMillis(item.dateIso, item.timeText) ?: return@forEach
+                val windowKey = "${item.id}_${eventMillis}_$leadMinutes"
+                val plan = computeDayOfTrigger(
+                    scheduledTimestampMillis = eventMillis,
+                    leadMinutes = leadMinutes,
+                    nowMillis = nowMillis,
+                    alreadyFiredInsideLeadWindow = windowKey in firedKeys
+                ) ?: return@forEach
 
-                val eventCal = Calendar.getInstance().apply {
-                    set(Calendar.YEAR, itemDate.year)
-                    set(Calendar.MONTH, itemDate.month - 1)
-                    set(Calendar.DAY_OF_MONTH, itemDate.day)
-                    set(Calendar.HOUR_OF_DAY, hour)
-                    set(Calendar.MINUTE, minute)
-                    set(Calendar.SECOND, 0)
-                    set(Calendar.MILLISECOND, 0)
+                if (plan.isImmediateFallback) {
+                    firedKeys.add(windowKey)
                 }
 
-                val eventMillis = eventCal.timeInMillis
-                if (eventMillis <= nowMillis) return@forEach
-
-                val leadTriggerMillis = eventMillis - leadMillis
-                val triggerMillis = if (leadTriggerMillis > nowMillis) leadTriggerMillis else eventMillis
-                val usingLead = leadTriggerMillis > nowMillis && leadMinutes > 0
-
-                val title = if (usingLead) {
+                val title = if (plan.isLeadReminder) {
                     val leadLabel = when (leadMinutes) {
                         15 -> if (settings.language == AppLanguage.ID) "15 mnt lagi" else "In 15 min"
                         30 -> if (settings.language == AppLanguage.ID) "30 mnt lagi" else "In 30 min"
-                        else -> if (settings.language == AppLanguage.ID) "1 jam lagi" else "In 1 hr"
+                        60 -> if (settings.language == AppLanguage.ID) "1 jam lagi" else "In 1 hr"
+                        else -> if (settings.language == AppLanguage.ID) "$leadMinutes mnt lagi" else "In $leadMinutes min"
                     }
                     "$leadLabel · ${item.timeText}"
                 } else {
@@ -138,11 +228,21 @@ object ReminderScheduler {
 
                 val reqCode = 5000 + ((item.id and 0x3FFF).toInt())
                 val pending = buildPendingIntent(context, reqCode, title, item.title)
-                scheduleExactOrIdle(alarmManager, triggerMillis, pending)
+                scheduleExactOrIdle(alarmManager, plan.triggerAtMillis, pending)
                 newActiveCodes.add(reqCode.toString())
             }
         }
-        prefs.edit().putStringSet(KEY_ACTIVE_DAYOF_IDS, newActiveCodes).apply()
+
+        prefs.edit()
+            .putStringSet(KEY_ACTIVE_DAYOF_IDS, newActiveCodes)
+            .putStringSet(KEY_FIRED_WINDOW_KEYS, firedKeys.take(200).toSet())
+            .apply()
+    }
+
+    fun canScheduleExact(context: Context): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return true
+        val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return false
+        return alarmManager.canScheduleExactAlarms()
     }
 
     private fun scheduleExactOrIdle(

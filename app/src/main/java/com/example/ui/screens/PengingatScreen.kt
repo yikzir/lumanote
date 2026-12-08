@@ -1,13 +1,17 @@
 package com.example.ui.screens
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,6 +53,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -56,9 +62,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.clickable
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.R
+import com.example.notifications.ReminderScheduler
 import com.example.ui.LumaStrings
 import com.example.ui.LumaUiState
 import com.example.ui.components.GlassCard
@@ -71,6 +80,8 @@ import com.example.ui.theme.ObsidianOutlineVariant
 import com.example.ui.theme.ObsidianSurface
 import com.example.ui.theme.PeachContainer
 import com.example.ui.theme.PeachPriority
+import com.example.ui.theme.ReminderAmberAccent
+import com.example.ui.theme.ReminderAmberGlow
 import com.example.ui.theme.VioletOnPrimaryContainer
 import com.example.ui.theme.VioletPrimary
 import com.example.ui.theme.VioletPrimaryContainer
@@ -90,6 +101,7 @@ fun PengingatScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = state.settings.soundHapticsEnabled
     var showNightTimePicker by remember { mutableStateOf(false) }
@@ -102,6 +114,25 @@ fun PengingatScreen(
                     Manifest.permission.POST_NOTIFICATIONS
                 ) == PackageManager.PERMISSION_GRANTED
         )
+    }
+
+    var canScheduleExact by remember {
+        mutableStateOf(ReminderScheduler.canScheduleExact(context))
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                hasNotificationPermission = Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.POST_NOTIFICATIONS
+                    ) == PackageManager.PERMISSION_GRANTED
+                canScheduleExact = ReminderScheduler.canScheduleExact(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
@@ -173,26 +204,44 @@ fun PengingatScreen(
                 .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 120.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Top Header
+            // Distinct Warm Amber/Rose Top Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text(
-                        text = strings.reminderSubtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = VioletPrimary
-                    )
-                    Text(
-                        text = strings.reminderTitle,
-                        style = MaterialTheme.typography.displayLarge,
-                        color = ObsidianOnSurface
-                    )
+                    Box(
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ReminderAmberGlow.copy(alpha = 0.25f))
+                            .border(1.dp, ReminderAmberAccent.copy(alpha = 0.45f), RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Bedtime,
+                            contentDescription = null,
+                            tint = ReminderAmberAccent,
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = strings.reminderSubtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = ReminderAmberAccent
+                        )
+                        Text(
+                            text = strings.reminderTitle,
+                            style = MaterialTheme.typography.displayLarge,
+                            color = ObsidianOnSurface
+                        )
+                    }
                 }
 
                 GlassHeaderPill(
@@ -203,7 +252,7 @@ fun PengingatScreen(
                     Icon(
                         imageVector = Icons.Filled.EditNote,
                         contentDescription = null,
-                        tint = VioletPrimary,
+                        tint = ReminderAmberAccent,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -221,6 +270,7 @@ fun PengingatScreen(
                         .fillMaxWidth()
                         .testTag("notif_permission_banner"),
                     cornerRadius = 20.dp,
+                    borderColor = ReminderAmberAccent.copy(alpha = 0.35f),
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
                 ) {
                     Row(
@@ -231,7 +281,7 @@ fun PengingatScreen(
                         Icon(
                             imageVector = Icons.Filled.Notifications,
                             contentDescription = null,
-                            tint = VioletPrimary,
+                            tint = ReminderAmberAccent,
                             modifier = Modifier.size(20.dp)
                         )
                         Text(
@@ -246,12 +296,64 @@ fun PengingatScreen(
                             },
                             modifier = Modifier.testTag("notif_permission_allow_btn"),
                             shape = RoundedCornerShape(999.dp),
-                            color = VioletPrimaryContainer
+                            color = ReminderAmberGlow
                         ) {
                             Text(
                                 text = strings.notifAllowBtn,
                                 style = MaterialTheme.typography.labelLarge,
-                                color = VioletOnPrimaryContainer,
+                                color = Color.White,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Exact Alarm Banner on Android 12+ if exact scheduling was revoked
+            if (!canScheduleExact && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                GlassCard(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("exact_alarm_banner"),
+                    cornerRadius = 20.dp,
+                    borderColor = ReminderAmberAccent.copy(alpha = 0.35f),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            imageVector = Icons.Filled.Alarm,
+                            contentDescription = null,
+                            tint = ReminderAmberAccent,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Text(
+                            text = strings.exactAlarmBanner,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = ObsidianOnSurface,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Surface(
+                            onClick = {
+                                val intent = Intent(
+                                    Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                    Uri.fromParts("package", context.packageName, null)
+                                ).apply {
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                runCatching { context.startActivity(intent) }
+                            },
+                            modifier = Modifier.testTag("exact_alarm_allow_btn"),
+                            shape = RoundedCornerShape(999.dp),
+                            color = ReminderAmberGlow
+                        ) {
+                            Text(
+                                text = strings.exactAlarmBtn,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color.White,
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
                             )
                         }
@@ -263,6 +365,7 @@ fun PengingatScreen(
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
+                borderColor = ReminderAmberAccent.copy(alpha = 0.28f),
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -280,14 +383,14 @@ fun PengingatScreen(
                                 modifier = Modifier
                                     .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(VioletPrimaryContainer.copy(alpha = 0.30f))
-                                    .border(1.dp, VioletPrimary.copy(alpha = 0.30f), CircleShape),
+                                    .background(ReminderAmberGlow.copy(alpha = 0.25f))
+                                    .border(1.dp, ReminderAmberAccent.copy(alpha = 0.35f), CircleShape),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
                                     imageVector = Icons.Filled.Bedtime,
                                     contentDescription = null,
-                                    tint = VioletPrimary,
+                                    tint = ReminderAmberAccent,
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
@@ -350,7 +453,7 @@ fun PengingatScreen(
                         color = if (!isPresetTime) VioletPrimaryContainer else ObsidianSurface.copy(alpha = 0.82f),
                         border = BorderStroke(
                             1.dp,
-                            if (!isPresetTime) VioletOnPrimaryContainer.copy(alpha = 0.30f) else VioletPrimary.copy(alpha = 0.40f)
+                            if (!isPresetTime) VioletOnPrimaryContainer.copy(alpha = 0.30f) else ReminderAmberAccent.copy(alpha = 0.40f)
                         )
                     ) {
                         Row(
@@ -363,7 +466,7 @@ fun PengingatScreen(
                             Icon(
                                 imageVector = Icons.Filled.Schedule,
                                 contentDescription = null,
-                                tint = if (!isPresetTime) VioletOnPrimaryContainer else VioletPrimary,
+                                tint = if (!isPresetTime) VioletOnPrimaryContainer else ReminderAmberAccent,
                                 modifier = Modifier.size(16.dp)
                             )
                             Text(
@@ -402,13 +505,13 @@ fun PengingatScreen(
                                         Icon(
                                             imageVector = Icons.Filled.RestartAlt,
                                             contentDescription = null,
-                                            tint = VioletPrimary,
+                                            tint = ReminderAmberAccent,
                                             modifier = Modifier.size(13.dp)
                                         )
                                         Text(
                                             text = strings.resetBtn,
                                             style = MaterialTheme.typography.labelSmall,
-                                            color = VioletPrimary
+                                            color = ReminderAmberAccent
                                         )
                                     }
                                 }
@@ -435,7 +538,7 @@ fun PengingatScreen(
                                     minLines = 1,
                                     maxLines = 3,
                                     textStyle = MaterialTheme.typography.bodyMedium.copy(color = ObsidianOnSurface),
-                                    cursorBrush = SolidColor(VioletPrimary),
+                                    cursorBrush = SolidColor(ReminderAmberAccent),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .testTag("night_custom_message_input")
@@ -462,7 +565,7 @@ fun PengingatScreen(
                             Icon(
                                 imageVector = Icons.Filled.Notifications,
                                 contentDescription = null,
-                                tint = VioletPrimary,
+                                tint = ReminderAmberAccent,
                                 modifier = Modifier
                                     .padding(top = 2.dp)
                                     .size(18.dp)
@@ -483,12 +586,12 @@ fun PengingatScreen(
                                             "${strings.tomorrowLabel} · ${strings.disabledLabel}"
                                         },
                                         style = MaterialTheme.typography.labelSmall,
-                                        color = VioletPrimary
+                                        color = ReminderAmberAccent
                                     )
                                     Text(
                                         text = strings.formatTime(state.settings.nightReminderTime, state.settings.use24HourFormat),
                                         style = LumaMonoTimeStyle,
-                                        color = VioletPrimary,
+                                        color = ReminderAmberAccent,
                                         modifier = Modifier
                                             .clip(RoundedCornerShape(8.dp))
                                             .clickable { showNightTimePicker = true }
@@ -508,10 +611,11 @@ fun PengingatScreen(
                 }
             }
 
-            // Section 2: Notif Hari H (Sebelum Acara)
+            // Section 2: Notif Hari H (Sebelum Acara / Tepat Waktu)
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 cornerRadius = 24.dp,
+                borderColor = PeachPriority.copy(alpha = 0.28f),
                 contentPadding = PaddingValues(16.dp)
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -566,12 +670,12 @@ fun PengingatScreen(
                         )
                     }
 
-                    // 3 Lead Chips: -15m, -30m, -1j (-1h)
+                    // 4 Lead Chips: On time (0m), -15m, -30m, -1h
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        listOf(15, 30, 60).forEach { minutes ->
+                        listOf(0, 15, 30, 60).forEach { minutes ->
                             val selected = state.settings.dayOfLeadMinutes == minutes
                             ReminderChoicePill(
                                 text = strings.formatLeadChip(minutes),
@@ -678,9 +782,9 @@ private fun ReminderChoicePill(
         onClick = onClick,
         modifier = modifier.testTag(testTag),
         shape = shape,
-        color = if (selected) VioletPrimaryContainer else ObsidianSurface.copy(alpha = 0.82f),
+        color = if (selected) ReminderAmberGlow else ObsidianSurface.copy(alpha = 0.82f),
         border = if (selected) {
-            BorderStroke(1.dp, VioletOnPrimaryContainer.copy(alpha = 0.25f))
+            BorderStroke(1.dp, ReminderAmberAccent.copy(alpha = 0.45f))
         } else {
             BorderStroke(1.dp, ObsidianOutlineVariant.copy(alpha = 0.60f))
         },
@@ -689,7 +793,7 @@ private fun ReminderChoicePill(
         Text(
             text = text,
             style = LumaMonoTimeStyle,
-            color = if (selected) VioletOnPrimaryContainer else ObsidianOnSurfaceVariant,
+            color = if (selected) Color.White else ObsidianOnSurfaceVariant,
             textAlign = TextAlign.Center,
             modifier = Modifier
                 .fillMaxWidth()
