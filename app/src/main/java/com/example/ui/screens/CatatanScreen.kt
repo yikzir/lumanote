@@ -928,10 +928,6 @@ fun CatatanScreen(
                             onLongDragStart = { handleLongDragStart(card.id) },
                             onLongDragMove = { delta -> handleLongDragMove(card.id, delta) },
                             onLongDragEnd = { handleLongDragEnd(card.id) },
-                            onToggleDone = {
-                                if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onToggleDone(card)
-                            },
                             onToggleLineDone = { idx ->
                                 if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onToggleLineDone(card, idx)
@@ -993,10 +989,6 @@ fun CatatanScreen(
                         onLongDragStart = { handleLongDragStart(card.id) },
                         onLongDragMove = { delta -> handleLongDragMove(card.id, delta) },
                         onLongDragEnd = { handleLongDragEnd(card.id) },
-                        onToggleDone = {
-                            if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onToggleDone(card)
-                        },
                         onToggleLineDone = { idx ->
                             if (hapticsEnabled) haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             onToggleLineDone(card, idx)
